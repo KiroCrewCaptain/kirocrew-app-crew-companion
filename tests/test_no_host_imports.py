@@ -1,13 +1,14 @@
-"""Only ``backend/_host.py`` reaches Kiro Crew, and only lazily.
+"""Only ``backend/_host.py`` reaches Kiro Crew, only lazily, and only its public SDK.
 
-The gateway's public surface for an app is the ``AppContext`` its hooks get and
-the structural route records the registry accepts. Crew Companion also uses
-host modules no App Kit seam provides yet (the appearance-pack library and the
-gateway's file helpers; see PORTING.md), and those are imported from the running
-gateway in ``_host.py`` alone, by name at call time, so a missing one refuses the
-operation (or falls back) instead of breaking the module load. No other backend
-module may import ``kiro_crew`` in any form, and ``_host.py`` has no top-level
-``kiro_crew`` import.
+The gateway's public surface for an app is the ``AppContext`` its hooks get (the
+appearance-pack library included, ``ctx.appearance_packs``), the structural route
+records the registry accepts, and the backend SDK, ``kiro_crew.apps.backend_sdk``.
+The store's file helpers are the SDK's, imported from the running gateway in
+``_host.py`` alone, by name at call time, so a missing one falls back instead of
+breaking the module load. No other backend module may import ``kiro_crew`` in any
+form, ``_host.py`` has no top-level ``kiro_crew`` import, and the only gateway
+module it names is the backend SDK: a private ``kiro_crew`` module moves between
+releases, which would break this app on the next one.
 """
 
 from __future__ import annotations
@@ -70,6 +71,11 @@ class TestNoHostImports(unittest.TestCase):
                 names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
                 self.assertFalse(any(n.split(".")[0] == "kiro_crew" for n in names), names)
         self.assertEqual(_host_imports(BACKEND / "_host.py"), [])
+
+    def test_the_host_shim_names_no_gateway_module_but_the_backend_sdk(self) -> None:
+        self.assertEqual(
+            sorted(set(_host_strings(BACKEND / "_host.py"))), ["kiro_crew.apps.backend_sdk"]
+        )
 
     def test_the_scan_sees_each_import_form(self) -> None:
         """The detector itself: every spelling it must catch is caught."""

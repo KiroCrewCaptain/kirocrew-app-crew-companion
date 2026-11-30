@@ -43,13 +43,15 @@ async def on_startup(ctx: Any) -> None:
     """
     data_dir = Path(ctx.data_dir)
 
-    # Before the early return below: shutdown clears this, so a disable-then-enable
-    # cycle would otherwise leave the gallery with no store and every appearance
-    # request raising. It holds no timer, so rebuilding it is free.
-    if runtime.appearances is None and _host.appearances_available():
-        appearances = _host.appearance_store(data_dir)
-        await asyncio.to_thread(appearances.load)
-        runtime.appearances = appearances
+    # Before the early return below, so a startup that finds the reminder store
+    # already built still takes the library when the runtime holds none. The
+    # handle (``ctx.appearance_packs``) builds its store on first use and holds no
+    # timer, so taking it is free; on a gateway without it the gallery answers 503.
+    if runtime.appearances is None:
+        appearances = _host.appearance_library(ctx)
+        if appearances is not None:
+            await asyncio.to_thread(appearances.load)
+            runtime.appearances = appearances
 
     if runtime.store is not None:
         # Re-enable after a disable: the same instance resumes rather than

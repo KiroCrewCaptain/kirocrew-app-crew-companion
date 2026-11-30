@@ -190,10 +190,15 @@ and why.
 App Kit seam level 7 for the desktop windows: an overlay on every display
 (`displays: "all"`), a `background` window and a panel `gutter`, and bridge
 level 2 in the desktop app (messages between the app's windows, the drag across
-displays, `showSession`, `openExternal`). A gateway older than that refuses the
-manifest; an adoption pin of this app carries `minAppSdkLevel` 7. The backend
-uses the owner gate (`ctx.require_owner`) and the event bus (`ctx.events`), and
-the gateway's own avatar library, looked up by name in `backend/_host.py`.
+displays, `showSession`, `openExternal`), which Kiro Crew Desktop has from 0.13.0.
+A gateway older than level 7 refuses the manifest. The backend uses only public
+App Kit surface: the owner gate (`ctx.require_owner`), the event bus
+(`ctx.events`), the gateway's own avatar library (`ctx.appearance_packs`, level
+21) and the backend SDK's file retries and owner-only lockdown
+(`read_bytes_with_retry`, `replace_with_retry`, `restrict_to_owner`, level 21),
+all read in `backend/_host.py`. On a gateway below level 21 the gallery answers
+"Update Kiro Crew" and the store's files are read and written with the plain
+calls; an adoption pin of this app carries `minAppSdkLevel` 21.
 
 ### Install from a clone
 
