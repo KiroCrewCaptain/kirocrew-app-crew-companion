@@ -18,7 +18,7 @@ shell code):
   `SpriteImporterCoverage`, `RadioChipGroup`, `dashboardTheme` and the
   `Frontend5Cc*` coverage files) and those beside the page sources.
 
-It is current with those files up to KiroCrew `main` `ec12d79877`: "Kiro Crew
+It is current with those files up to KiroCrew `main` `88928409be`: "Kiro Crew
 changes after the port" below lists every later change to them and where it is
 here.
 
@@ -128,20 +128,19 @@ is never newer than it):
 
 | Desktop app | Draws |
 |---|---|
-| 0.12 and earlier (no window host) | its built-in windows, from the pages a gateway that still ships the built-in copy serves at `/app-windows/crew-companion/`, over this app's routes; beside a gateway without that copy, nothing |
+| 0.12 and earlier (no window host) | its built-in windows, from the pages the gateway ships at `/app-windows/crew-companion/`, over this app's routes |
 | 0.13.0-rc.1 (a window host that refuses `displays`, `background` and `gutter`, so it hosts nothing for this app) | as above |
 | 0.13.0-rc.2 and later | this app's windows, through the window host; the built-in code stands down because the record's `origin` is not `builtin` (kirodotdev/KiroCrew#37430), and, from kirodotdev/KiroCrew#37454, also because the record declares a `desktop` block |
 
 No desktop app draws both, and none draws anything while the app is off. The
-supported desktop app floor is 0.13.0 (a maintainer decision on
-kirodotdev/KiroCrew#26967): a gateway whose wheel no longer carries the built-in
-copy no longer serves the window pages, so an older desktop app beside it shows
-no companion.
+window pages and the built-in's shell code stay in Kiro Crew when its wheel copy
+of the backend and the page is deleted (Kiro Crew's app-kit-platform spec, sections
+9 and 35), so this table holds beside a gateway without that copy too.
 
 ## Kiro Crew changes after the port
 
 Every change to the built-in's files in Kiro Crew after `af94fac51f`, up to
-`main` `5ca143070d`, and where it is here:
+`main` `88928409be`, and where it is here:
 
 | Kiro Crew change | What it changed in the built-in | Here |
 |---|---|---|
@@ -149,6 +148,7 @@ Every change to the built-in's files in Kiro Crew after `af94fac51f`, up to
 | kirodotdev/KiroCrew#37430, the companion's windows handed to its installed copy | The built-in's shell code closes its windows for a record whose `origin` is not `builtin`, and copies the display its avatar was last on into the window host's record for `crew-companion/pet` | Nothing to carry: main-process code, which this repository does not have. It is why an existing user sees one avatar after adoption, on the display it was on. |
 | kirodotdev/KiroCrew#37454, built-in shell code steps aside for the window host | The same shell code also closes its windows for a record that declares a manifest `desktop` block, on or off | Nothing to carry, for the same reason. This app's record declares the block, so a desktop app with this rule stands the built-in down on either check. |
 | kirodotdev/KiroCrew#39785, gateway link tokens re-minted before their 300 s window | The built-in's shell code (`index.js`) and the shared window host (`app-window-host.js`) mint a new link token once the last one is near its age limit | Nothing to carry: the built-in's half is main-process code, which this repository does not have, and the window host's half is the code that hosts this app's windows. |
+| kirodotdev/KiroCrew#45497, every mouse press a test starts is ended | Three of the companion's tests in Kiro Crew's suite (`CrewCompanionContextMenu`, `CrewCompanionPackEditor.coverage`, `CrewCompanionPet.coverage`) press through that suite's own `pressMouse` helper instead of `fireEvent.mouseDown` | Nothing to carry: a change to Kiro Crew's test harness, not to the companion. The copies under `ui/tests/` run in this repository's own suite. |
 
 No later change touched the backend, the page's catalogs, the shared strings or
 the store art. The pin commit itself (kirodotdev/KiroCrew#39004) changed only the
@@ -167,9 +167,10 @@ None of these blocks deleting the wheel copy any more:
   dashboard's crew avatars use it too.
 - The built-in's window pages (`/app-windows/crew-companion/pet.html`,
   `panel.html`, `gallery.html`) are what a desktop app without a window host, or
-  with 0.13.0-rc.1's, draws (the table above). With the supported desktop app
-  floor at 0.13.0 they leave with the wheel copy, and such a desktop app beside a
-  gateway without them shows no companion.
+  with 0.13.0-rc.1's, draws (the table above). They stay in Kiro Crew with the
+  built-in's shell code when the wheel copy of the backend and the page is
+  deleted, so such a desktop app keeps drawing the companion over this app's
+  routes.
 
 One gap remains, and the deletion does not change it:
 

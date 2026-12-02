@@ -235,9 +235,10 @@ from what the source builds.
 
 The pictures and the recording come from a real, isolated Kiro Crew gateway
 driven by [`capture/`](capture/README.md). The gateway's checkout must not ship
-the built-in Crew Companion (remove `src/kiro_crew/apps/builtins/crew_companion/`
-and its `BUILTIN_NAMES` row in a throwaway checkout), because the setup installs
-this repository under the same name. After any change to what the app shows:
+the built-in Crew Companion, because the setup installs this repository under the
+same name. A Kiro Crew checkout from before its wheel copy was deleted still ships
+it: remove `src/kiro_crew/apps/builtins/crew_companion/` and its `BUILTIN_NAMES`
+row in a throwaway copy of such a checkout. After any change to what the app shows:
 
 ```bash
 python capture/capture.py --kirocrew /path/to/KiroCrew
