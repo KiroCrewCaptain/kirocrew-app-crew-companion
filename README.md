@@ -198,7 +198,7 @@ App Kit surface: the owner gate (`ctx.require_owner`), the event bus
 (`read_bytes_with_retry`, `replace_with_retry`, `restrict_to_owner`, level 21),
 all read in `backend/_host.py`. On a gateway below level 21 the gallery answers
 "Update Kiro Crew" and the store's files are read and written with the plain
-calls; an adoption pin of this app carries `minAppSdkLevel` 21.
+calls; a Kiro Crew adoption pin of this release carries `minAppSdkLevel` 21.
 
 ### Install from a clone
 
