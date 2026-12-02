@@ -390,7 +390,7 @@ async def _handle_appearance_save(request: web.Request) -> web.StreamResponse:
 async def _handle_appearance_export(request: web.Request) -> web.StreamResponse:
     """Hand back a portable bundle for one pack."""
     pack_id = request.query.get("id", "")
-    bundle = await asyncio.to_thread(_host.export_bundle, get_appearances(), pack_id)
+    bundle = await asyncio.to_thread(get_appearances().export_bundle, pack_id)
     if bundle is None:
         return _bad_request("no such appearance pack", "pack_not_found")
     return web.json_response(bundle)
@@ -399,7 +399,7 @@ async def _handle_appearance_export(request: web.Request) -> web.StreamResponse:
 async def _handle_appearance_import(request: web.Request) -> web.StreamResponse:
     """Install a pack from an exported bundle."""
     body = await _body(request)
-    result = await asyncio.to_thread(_host.import_bundle, get_appearances(), body.get("bundle"))
+    result = await asyncio.to_thread(get_appearances().import_bundle, body.get("bundle"))
     if not result.get("ok"):
         return _bad_request(str(result.get("error", "import failed")), "invalid_bundle")
     return web.json_response(result)
@@ -409,8 +409,7 @@ async def _handle_appearance_save_sprite(request: web.Request) -> web.StreamResp
     """Save a pack whose art is a single sprite sheet."""
     body = await _body(request)
     result = await asyncio.to_thread(
-        _host.save_sprite_pack,
-        get_appearances(),
+        get_appearances().save_sprite_pack,
         body.get("id", ""),
         body.get("manifest"),
         body.get("spriteBase64"),
@@ -426,10 +425,10 @@ async def _handle_petdex_fetch(request: web.Request) -> web.StreamResponse:
 
     Reaches the public internet, which nothing else in this app does — so it stays
     behind the same enable gate as every other route, and the host it may contact is
-    pinned in ``pack_transfer``.
+    pinned by the gateway's pack library (``ctx.appearance_packs``).
     """
     body = await _body(request)
-    result = await asyncio.to_thread(_host.fetch_petdex_pet, body.get("input", ""))
+    result = await asyncio.to_thread(get_appearances().fetch_petdex_pet, body.get("input", ""))
     if not result.get("ok"):
         # A miss or an unreachable registry is an expected outcome the dialog shows,
         # not a client error, so this is a 200 carrying ok:false.

@@ -1,15 +1,18 @@
 """A stand-in for the Kiro Crew gateway, so the tests need no Kiro Crew install.
 
-``backend/_host.py`` resolves every host module through one function,
-``_host._host_attr(module, name)``. :class:`FakeHost` answers it from a table of
-small, offline implementations; a test that needs a different host (one without
-the appearance-pack library) edits the table through the ``fake_host`` fixture.
+``backend/_host.py`` reads two kinds of host surface. The App Kit context's
+``appearance_packs`` handle is :class:`FakeAppearancePacks` on :class:`FakeCtx`;
+a test that needs a gateway without the library builds the context with
+``appearance_packs=None``. The backend SDK names are resolved through one
+function, ``_host._host_attr(module, name)``, which :class:`FakeHost` answers
+from a table; it starts empty, so the store's file helpers take their standard
+library fallbacks unless a test puts a name in it.
 
-These fakes stand in for the host's code, they do not re-implement it: the
-appearance store keeps packs in a dict, and the transfer functions record what
-they were handed. What the tests check is that Crew Companion routes every
-gallery call through the host and answers as the built-in did with the host's
-result. The pack validation itself is tested in Kiro Crew.
+These fakes stand in for the host's code, they do not re-implement it: the pack
+library keeps packs in a dict and records what each transfer call was handed.
+What the tests check is that Crew Companion routes every gallery call through
+the host and answers as the built-in did with the host's result. The pack
+validation itself is tested in Kiro Crew.
 
 :class:`FakeCtx` is the ``AppContext`` the gateway hands the hooks, with the
 fields Crew Companion reads.
@@ -26,16 +29,18 @@ from aiohttp import web
 OWNER = "owner-1"
 
 
-class FakeAppearanceStore:
-    """``kiro_crew.appearance_packs.store.AppearanceStore`` with the calls the routes make."""
+class FakeAppearancePacks:
+    """``ctx.appearance_packs`` with the calls the routes make; each transfer call is recorded."""
 
     BUILTIN = "kiro-ghost"
 
-    def __init__(self, data_dir: Path) -> None:
-        self.data_dir = Path(data_dir)
+    def __init__(self, data_dir: Path | None) -> None:
+        self.data_dir = Path(data_dir) if data_dir is not None else None
         self.packs: dict[str, dict[str, Any]] = {}
         self.colour_maps: dict[str, Any] = {}
         self.loaded = False
+        self.calls: list[tuple[str, Any]] = []
+        self.petdex_answer: dict[str, Any] = {"ok": False, "error": "offline in tests"}
 
     def load(self) -> None:
         self.loaded = True
@@ -51,6 +56,7 @@ class FakeAppearanceStore:
         return dict(self.packs[pack_id]) if pack_id in self.packs else None
 
     def pack_exists(self, pack_id: str) -> bool:
+        """A test helper; the real library has no such method."""
         return pack_id == self.BUILTIN or pack_id in self.packs
 
     def set_colour_map(self, pack_id: Any, colour_map: Any) -> bool:
@@ -68,36 +74,27 @@ class FakeAppearanceStore:
         self.packs[pack_id] = {"id": pack_id, "manifest": manifest, "files": files}
         return True
 
-
-@dataclass
-class FakeTransfer:
-    """``kiro_crew.appearance_packs.transfer``: records each call."""
-
-    calls: list[tuple[str, Any]] = field(default_factory=list)
-    petdex_answer: dict[str, Any] = field(
-        default_factory=lambda: {"ok": False, "error": "offline in tests"}
-    )
-
-    def export_bundle(self, store: FakeAppearanceStore, pack_id: str) -> Any:
+    def export_bundle(self, pack_id: str) -> Any:
         self.calls.append(("export", pack_id))
-        if not store.pack_exists(pack_id):
+        if not self.pack_exists(pack_id):
             return None
         return {"kind": "crew-companion-pack", "version": 1, "id": pack_id}
 
-    def import_bundle(self, store: FakeAppearanceStore, bundle: Any) -> dict[str, Any]:
+    def import_bundle(self, bundle: Any) -> dict[str, Any]:
         self.calls.append(("import", bundle))
         if not isinstance(bundle, dict) or bundle.get("refuse"):
             return {"ok": False, "error": "refused by the host"}
         ident = str(bundle.get("id", ""))
-        store.packs[ident] = {"id": ident}
+        self.packs[ident] = {"id": ident}
         return {"ok": True, "id": ident}
 
-    def save_sprite_pack(self, store: FakeAppearanceStore, *args: Any) -> dict[str, Any]:
-        self.calls.append(("save-sprite", args))
-        pack_id = args[0] if args else ""
+    def save_sprite_pack(
+        self, pack_id: Any, manifest: Any, sprite_base64: Any, filename: Any = "sprites.png"
+    ) -> dict[str, Any]:
+        self.calls.append(("save-sprite", (pack_id, manifest, sprite_base64, filename)))
         if not isinstance(pack_id, str) or not pack_id:
             return {"ok": False, "error": "a pack needs an id"}
-        store.packs[pack_id] = {"id": pack_id}
+        self.packs[pack_id] = {"id": pack_id}
         return {"ok": True, "packId": pack_id}
 
     def fetch_petdex_pet(self, user_input: Any) -> dict[str, Any]:
@@ -106,32 +103,19 @@ class FakeTransfer:
 
 
 class FakeHost:
-    """The gateway modules ``_host`` resolves, answered from a table."""
+    """The backend SDK names ``_host`` resolves, answered from a table (empty by default)."""
+
+    SDK = "kiro_crew.apps.backend_sdk"
 
     def __init__(self) -> None:
-        self.transfer = FakeTransfer()
-        self.stores: list[FakeAppearanceStore] = []
-
-        def make_store(data_dir: Path) -> FakeAppearanceStore:
-            store = FakeAppearanceStore(data_dir)
-            self.stores.append(store)
-            return store
-
-        self.table: dict[tuple[str, str], Any] = {
-            ("kiro_crew.appearance_packs.store", "AppearanceStore"): make_store,
-        }
-        for name in ("export_bundle", "import_bundle", "save_sprite_pack", "fetch_petdex_pet"):
-            self.table[("kiro_crew.appearance_packs.transfer", name)] = getattr(
-                self.transfer, name
-            )
+        self.table: dict[tuple[str, str], Any] = {}
 
     def attr(self, module: str, name: str) -> Any | None:
         return self.table.get((module, name))
 
-    def without_appearances(self) -> None:
-        for key in list(self.table):
-            if key[0].startswith("kiro_crew.appearance_packs"):
-                del self.table[key]
+    def provide(self, name: str, value: Any) -> None:
+        """Publish one backend SDK name."""
+        self.table[(self.SDK, name)] = value
 
 
 class FakeBus:
@@ -144,6 +128,11 @@ class FakeBus:
         self.published.append(event)
 
 
+#: ``FakeCtx(appearance_packs=...)`` left out: the context gets its own library,
+#: as every gateway at App Kit level 21 or later builds one.
+_OWN_LIBRARY: Any = object()
+
+
 @dataclass
 class FakeCtx:
     """The ``AppContext`` fields Crew Companion reads."""
@@ -153,10 +142,13 @@ class FakeCtx:
     owner_id: str = OWNER
     denials: list[str] = field(default_factory=list)
     require_owner: Callable[..., Any] | None = None
+    appearance_packs: Any = _OWN_LIBRARY
 
     def __post_init__(self) -> None:
         if self.require_owner is None:
             self.require_owner = self._require_owner
+        if self.appearance_packs is _OWN_LIBRARY:
+            self.appearance_packs = FakeAppearancePacks(self.data_dir)
 
     async def _require_owner(self, request: web.Request, operation: str) -> web.Response | None:
         """The host gate: the dashboard owner's own session only, never an app token."""

@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
-from fakehost import OWNER, FakeAppearanceStore, FakeCtx
+from fakehost import OWNER, FakeAppearancePacks, FakeCtx
 
 from backend import hooks, routes, runtime
 from backend.reminders import parse_iso, to_iso
@@ -147,10 +147,12 @@ class TestGate:
 
     @pytest.mark.asyncio
     async def test_a_host_without_the_avatar_library_answers_503_on_the_gallery(
-        self, fake_host, store
+        self, tmp_path
     ):
-        fake_host.without_appearances()
-        client = await _client()
+        """A gateway before App Kit level 21 hands the hooks no ``appearance_packs``."""
+        ctx = FakeCtx(data_dir=tmp_path, appearance_packs=None)
+        await hooks.on_startup(ctx)
+        client = await _client(ctx)
         try:
             r = await client.get(f"{BASE}/appearances")
             assert r.status == 503
@@ -159,6 +161,7 @@ class TestGate:
             assert (await client.get(f"{BASE}/reminders")).status == 200
         finally:
             await client.close()
+            await hooks.on_shutdown(ctx)
 
 
 # ── the owner gate ──────────────────────────────────────────────────────────
@@ -192,17 +195,17 @@ READS = [
 
 
 @pytest.fixture()
-def gated(enabled, store, tmp_path, monkeypatch, fake_host):
+def gated(enabled, store, tmp_path, monkeypatch):
     """An enabled, started companion with no network and a recorded petdex call."""
-    appearances = FakeAppearanceStore(tmp_path)
+    appearances = FakeAppearancePacks(tmp_path)
     appearances.load()
     monkeypatch.setattr(runtime, "appearances", appearances)
-    calls = fake_host.transfer.calls
+    calls = appearances.calls
 
     def petdex_calls():
         return [value for kind, value in calls if kind == "petdex"]
 
-    return SimpleNamespace(store=store, petdex=petdex_calls, host=fake_host)
+    return SimpleNamespace(store=store, petdex=petdex_calls, packs=appearances)
 
 
 class TestOwnerGate:
@@ -307,7 +310,7 @@ class TestAppearanceHost:
         finally:
             await client.close()
         assert hooks.get_appearances().pack_exists("good-pack")
-        assert ("import", {"id": "good-pack"}) in gated.host.transfer.calls
+        assert ("import", {"id": "good-pack"}) in gated.packs.calls
 
     @pytest.mark.asyncio
     async def test_list_detail_and_export_read_the_host_store(self, gated):
@@ -635,6 +638,32 @@ class TestHooks:
         first = hooks.get_store()
         await hooks.on_startup(ctx)
         assert hooks.get_store() is first
+        await hooks.on_shutdown(ctx)
+
+    @pytest.mark.asyncio
+    async def test_startup_takes_the_contexts_pack_library_and_keeps_it(self, tmp_path):
+        """The handle builds its store once, so a re-enable keeps the first one."""
+        ctx = FakeCtx(data_dir=tmp_path)
+        await hooks.on_startup(ctx)
+        assert hooks.get_appearances() is ctx.appearance_packs
+        assert ctx.appearance_packs.loaded
+        await hooks.on_shutdown(ctx)
+
+        later = FakeCtx(data_dir=tmp_path)
+        await hooks.on_startup(later)
+        assert hooks.get_appearances() is ctx.appearance_packs
+        assert not later.appearance_packs.loaded
+        await hooks.on_shutdown(later)
+
+    @pytest.mark.asyncio
+    async def test_a_pack_library_missing_a_method_counts_as_absent(self, tmp_path):
+        """A handle without every method the gallery calls is not taken half-working."""
+        partial = FakeAppearancePacks(tmp_path)
+        partial.fetch_petdex_pet = None  # type: ignore[assignment]
+        ctx = FakeCtx(data_dir=tmp_path, appearance_packs=partial)
+        await hooks.on_startup(ctx)
+        assert not hooks.appearances_ready()
+        assert not partial.loaded
         await hooks.on_shutdown(ctx)
 
     @pytest.mark.asyncio

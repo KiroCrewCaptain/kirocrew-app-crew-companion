@@ -190,10 +190,15 @@ and why.
 App Kit seam level 7 for the desktop windows: an overlay on every display
 (`displays: "all"`), a `background` window and a panel `gutter`, and bridge
 level 2 in the desktop app (messages between the app's windows, the drag across
-displays, `showSession`, `openExternal`). A gateway older than that refuses the
-manifest; an adoption pin of this app carries `minAppSdkLevel` 7. The backend
-uses the owner gate (`ctx.require_owner`) and the event bus (`ctx.events`), and
-the gateway's own avatar library, looked up by name in `backend/_host.py`.
+displays, `showSession`, `openExternal`), which Kiro Crew Desktop has from 0.13.0.
+A gateway older than level 7 refuses the manifest. The backend uses only public
+App Kit surface: the owner gate (`ctx.require_owner`), the event bus
+(`ctx.events`), the gateway's own avatar library (`ctx.appearance_packs`, level
+21) and the backend SDK's file retries and owner-only lockdown
+(`read_bytes_with_retry`, `replace_with_retry`, `restrict_to_owner`, level 21),
+all read in `backend/_host.py`. On a gateway below level 21 the gallery answers
+"Update Kiro Crew" and the store's files are read and written with the plain
+calls; a Kiro Crew adoption pin of this release carries `minAppSdkLevel` 21.
 
 ### Install from a clone
 
@@ -230,9 +235,10 @@ from what the source builds.
 
 The pictures and the recording come from a real, isolated Kiro Crew gateway
 driven by [`capture/`](capture/README.md). The gateway's checkout must not ship
-the built-in Crew Companion (remove `src/kiro_crew/apps/builtins/crew_companion/`
-and its `BUILTIN_NAMES` row in a throwaway checkout), because the setup installs
-this repository under the same name. After any change to what the app shows:
+the built-in Crew Companion, because the setup installs this repository under the
+same name. A Kiro Crew checkout from before its wheel copy was deleted still ships
+it: remove `src/kiro_crew/apps/builtins/crew_companion/` and its `BUILTIN_NAMES`
+row in a throwaway copy of such a checkout. After any change to what the app shows:
 
 ```bash
 python capture/capture.py --kirocrew /path/to/KiroCrew

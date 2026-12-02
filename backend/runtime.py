@@ -1,4 +1,4 @@
-"""The companion's process-wide runtime: the reminder store and the avatar store.
+"""The companion's process-wide runtime: the reminder store and the avatar library.
 
 Its own module, not globals of ``hooks.py``, because the gateway loads each hook
 entry by executing its file into a FRESH module object (``load_app_module``), so
@@ -16,19 +16,20 @@ from .store import CompanionStore
 
 #: The reminder store, or None while the app is not started yet.
 store: CompanionStore | None = None
-#: The appearance store, or None on a gateway without the avatar library.
+#: The gateway's appearance-pack library (``ctx.appearance_packs``), or None
+#: before startup and on a gateway without it.
 appearances: Any | None = None
 
 
 def get_appearances() -> Any:
-    """The appearance store; raises when the startup hook has not built one."""
+    """The appearance-pack library; raises when the startup hook has not taken one."""
     if appearances is None:
-        raise RuntimeError("crew-companion: appearance store not initialised")
+        raise RuntimeError("crew-companion: appearance library not initialised")
     return appearances
 
 
 def appearances_ready() -> bool:
-    """True once the appearance store exists (the host ships its library)."""
+    """True once the startup hook took the host's appearance-pack library."""
     return appearances is not None
 
 
@@ -48,6 +49,6 @@ def reset_for_tests() -> None:
     if store is not None:
         store.stop()
     store = None
-    # The appearance store holds no timer, so there is nothing to stop, but it is
-    # cleared so a re-enable rebuilds it against the data dir it is given then.
+    # The appearance library holds no timer, so there is nothing to stop, but it is
+    # cleared so the next startup takes the handle from the context it is given then.
     appearances = None
