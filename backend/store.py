@@ -109,11 +109,28 @@ MAX_PENDING = 50
 DEFAULT_BREAK_MINS = 45
 
 
+ROAM_MIN_SECS = 10
+ROAM_MAX_SECS = 3600
+DEFAULT_ROAM_SECS = 120
+
+
+def clamp_roam_secs(value: Any) -> int | None:
+    """Whole seconds inside [10, 3600], or ``None`` when ``value`` is not a number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if value != value or value in (float("inf"), float("-inf")):
+        return None
+    return min(ROAM_MAX_SECS, max(ROAM_MIN_SECS, round(value)))
+
+
 @dataclass(frozen=True)
 class Config:
     break_nudges_enabled: bool = True
     session_notifications_enabled: bool = True
     break_reminder_mins: int = DEFAULT_BREAK_MINS
+    #: wander on its own, and every how many seconds (off by default).
+    roam_enabled: bool = False
+    roam_every_secs: int = DEFAULT_ROAM_SECS
     #: Kept for parity with the desktop app's payload. The dashboard page formats
     #: in the dashboard's own language, so this is not used for display.
     language: str = "English"
@@ -482,6 +499,8 @@ class CompanionStore:
                 "breakNudgesEnabled": cfg.break_nudges_enabled,
                 "sessionNotificationsEnabled": cfg.session_notifications_enabled,
                 "breakReminderMins": cfg.break_reminder_mins,
+                "roamEnabled": cfg.roam_enabled,
+                "roamEverySec": cfg.roam_every_secs,
                 "language": cfg.language,
                 "petX": cfg.pet_x,
                 "petY": cfg.pet_y,
@@ -650,6 +669,13 @@ class CompanionStore:
                 clamped = clamp_break_mins(patch["breakReminderMins"])
                 if clamped is not None:
                     cfg = replace(cfg, break_reminder_mins=clamped)
+
+            if isinstance(patch.get("roamEnabled"), bool):
+                cfg = replace(cfg, roam_enabled=patch["roamEnabled"])
+            if "roamEverySec" in patch:
+                secs = clamp_roam_secs(patch["roamEverySec"])
+                if secs is not None:
+                    cfg = replace(cfg, roam_every_secs=secs)
             if isinstance(patch.get("activeAppearance"), str):
                 chosen = patch["activeAppearance"].strip()
                 if chosen:
@@ -940,6 +966,10 @@ def _config_from_dict(raw: Any) -> Config:
             section.get("sessionNotificationsEnabled", True)
         ),
         break_reminder_mins=mins if mins is not None else DEFAULT_BREAK_MINS,
+        roam_enabled=section.get("roamEnabled") is True,
+        roam_every_secs=(
+            clamp_roam_secs(section.get("roamEverySec")) or DEFAULT_ROAM_SECS
+        ),
         active_appearance=(
             section["activeAppearance"]
             if isinstance(section.get("activeAppearance"), str) and section["activeAppearance"]
@@ -968,6 +998,8 @@ def _config_to_dict(cfg: Config) -> dict[str, Any]:
         "breakNudgesEnabled": cfg.break_nudges_enabled,
         "sessionNotificationsEnabled": cfg.session_notifications_enabled,
         "breakReminderMins": cfg.break_reminder_mins,
+        "roamEnabled": cfg.roam_enabled,
+        "roamEverySec": cfg.roam_every_secs,
         "language": cfg.language,
         "petX": cfg.pet_x,
         "petY": cfg.pet_y,

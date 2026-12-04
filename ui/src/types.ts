@@ -28,6 +28,9 @@ export interface RemindersPayload {
   breakNudgesEnabled: boolean
   sessionNotificationsEnabled: boolean
   breakReminderMins: number
+  /** autonomous roaming (backend config, read by the overlay too). */
+  roamEnabled?: boolean
+  roamEverySec?: number
   /** Desktop app UI language. Kept for parity; this page formats in the dashboard's
    *  own language, so it is not used for display. */
   language: string
@@ -47,6 +50,8 @@ export interface ReminderConfigPatch {
   breakNudgesEnabled?: boolean
   sessionNotificationsEnabled?: boolean
   breakReminderMins?: number
+  roamEnabled?: boolean
+  roamEverySec?: number
 }
 
 /**

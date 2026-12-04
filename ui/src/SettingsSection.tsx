@@ -2,6 +2,7 @@ import { SlidersHorizontal } from 'lucide-react'
 import { i18nT } from './host/i18n'
 import Card from './Card'
 import ToggleRow from './ToggleRow'
+import RoamingSettings from './RoamingSettings'
 import { BREAK_PRESETS, BREAK_MIN_MINS, BREAK_MAX_MINS, BREAK_DEFAULT_MINS } from './constants'
 import { clampBreakMins } from './reminders'
 import type { ReminderConfigPatch, RemindersPayload } from './types'
@@ -86,6 +87,8 @@ export default function SettingsSection({ rem, remError, onCfg, customMins, setC
           />
         </div>
       ) : null}
+
+      <RoamingSettings rem={rem} onCfg={onCfg} />
 
       <ToggleRow
         label={i18nT('apps.crewCompanion.settings.session_done')}
