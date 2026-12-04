@@ -1,8 +1,8 @@
-import { i as useDialogFocusTrap, n as PANEL_RADIUS, t as PANEL_FONT } from "./chunks/panelSkin-BjvlW4rb.mjs";
-import { E as i18nT } from "./chunks/constants-De1Fjrra.mjs";
-import { O as ghostPoseForKey, _ as OPTIONAL_STATES, a as petBridge, b as STATUS_STATES, c as toDataUri, d as isValidHexColor, f as SpriteRenderer, g as LEGACY_STATES, h as BREATHING_STATES, l as applySvgColorMap, m as ALL_MOODS, n as useDocumentImeLatch, o as kiro_idle_default, p as LottieRenderer, r as galleryApi, s as injectCss, t as WindowRoot, u as extractSvgColors, v as RANDOM_STATES, w as GhostEyeOverlay, x as GHOST_ACCESSORIES, y as REQUIRED_STATES } from "./chunks/WindowRoot-R1vuzr9j.mjs";
+import { i as useDialogFocusTrap, n as PANEL_RADIUS, t as PANEL_FONT } from "./chunks/panelSkin-Civa7WG1.mjs";
+import { E as i18nT } from "./chunks/constants-ZFLPi0Nv.mjs";
+import { O as ghostPoseForKey, _ as OPTIONAL_STATES, a as petBridge, b as STATUS_STATES, c as toDataUri, d as isValidHexColor, f as SpriteRenderer, g as LEGACY_STATES, h as BREATHING_STATES, l as applySvgColorMap, m as ALL_MOODS, n as useDocumentImeLatch, o as kiro_idle_default, p as LottieRenderer, r as galleryApi, s as injectCss, t as WindowRoot, u as extractSvgColors, v as RANDOM_STATES, w as GhostEyeOverlay, x as GHOST_ACCESSORIES, y as REQUIRED_STATES } from "./chunks/WindowRoot-DNGMRAdh.mjs";
 import { n as fmtList } from "./chunks/format-B9AOzdKC.mjs";
-import { n as errorText, t as Select } from "./chunks/Select-DskXH9SX.mjs";
+import { n as errorText, r as NumberField, t as Select } from "./chunks/Select-wfcWUwcu.mjs";
 import { useImeGuard } from "@kirocrew/app-sdk";
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, CornerDownRight, Film, FolderOpen, Loader2, MoreHorizontal, Plus, X } from "lucide-react";
@@ -1440,58 +1440,6 @@ var PackEditor = ({ existingPack, onSave, onCancel }) => {
 				i18nT
 			})
 		]
-	});
-};
-// src/NumberField.tsx
-/**
-* NumberField — Shared number input with string state to avoid leading zeros,
-* clamp on blur, optional label.
-*/
-var inputStyle = {
-	background: "var(--cc-input-bg)",
-	border: "1px solid var(--border)",
-	borderRadius: 6,
-	padding: "4px 8px",
-	color: "var(--text)",
-	fontSize: 12,
-	outline: "none"
-};
-var NumberField = ({ label, value, min, max, onChange, width = 60, style }) => {
-	const [text, setText] = useState(String(value));
-	useEffect(() => {
-		setText(String(value));
-	}, [value]);
-	return /* @__PURE__ */ jsxs("div", {
-		style,
-		children: [label && /* @__PURE__ */ jsx("span", {
-			style: {
-				fontSize: 11,
-				color: "var(--text-muted)",
-				marginBottom: 2,
-				display: "block"
-			},
-			children: label
-		}), /* @__PURE__ */ jsx("input", {
-			type: "number",
-			value: text,
-			min,
-			max,
-			"aria-label": label,
-			onChange: (e) => {
-				setText(e.target.value);
-				const n = Number(e.target.value);
-				if (!isNaN(n)) onChange(n);
-			},
-			onBlur: () => {
-				const c = Math.max(min ?? -Infinity, Math.min(max ?? Infinity, value));
-				onChange(c);
-				setText(String(c));
-			},
-			style: {
-				...inputStyle,
-				width
-			}
-		})]
 	});
 };
 // src/spriteDetect.ts

@@ -1,6 +1,7 @@
-import { C as appFetch, E as i18nT, S as WINDOW_PATH, T as currentLocale, f as DISABLE_PATH, g as POLL_MS, l as BREAK_PRESETS, p as ENABLE_PATH, v as REMINDERS_PATH, w as setTransport, x as STATS_PATH } from "./chunks/constants-De1Fjrra.mjs";
-import { a as labelFor, c as sortedReminders, i as clampBreakMins, n as RadioChipGroup, o as localMidnight, r as radioChip, s as repeatLabel, t as parseReminder } from "./chunks/reminderParse-CJkDpEbU.mjs";
-import { n as errorText, t as Select } from "./chunks/Select-DskXH9SX.mjs";
+import { C as appFetch, E as i18nT, S as WINDOW_PATH, T as currentLocale, f as DISABLE_PATH, g as POLL_MS, l as BREAK_PRESETS, p as ENABLE_PATH, v as REMINDERS_PATH, w as setTransport, x as STATS_PATH } from "./chunks/constants-ZFLPi0Nv.mjs";
+import { n as errorText, r as NumberField, t as Select } from "./chunks/Select-wfcWUwcu.mjs";
+import { t as ROAM_MAX_SEC } from "./chunks/useRoaming-BRvhOywi.mjs";
+import { a as labelFor, c as sortedReminders, i as clampBreakMins, n as RadioChipGroup, o as localMidnight, r as radioChip, s as repeatLabel, t as parseReminder } from "./chunks/reminderParse-BNIRF0ju.mjs";
 import { a as fmtWeekday } from "./chunks/format-B9AOzdKC.mjs";
 import { useAppApi, useImeGuard, useLanguageGeneration } from "@kirocrew/app-sdk";
 import * as React$1 from "react";
@@ -223,6 +224,41 @@ function ToggleRow({ label, hint, on, onChange, disabled }) {
 		})]
 	});
 }
+// src/RoamingSettings.tsx
+/**
+* RoamingSettings — the "autonomous walk" switch and its interval in seconds.
+*
+* The values are part of the backend
+* config, written through the same `onCfg` path as the break interval
+* (`POST /reminders/config`) and read by the overlay with the rest of the config.
+*/
+function RoamingSettings({ rem, onCfg }) {
+	const enabled = rem?.roamEnabled ?? false;
+	const everySec = rem?.roamEverySec ?? 120;
+	/**
+	* A value above the range is clamped down at once. One below it is ignored: it is
+	* usually a number still being typed ("1" on the way to "120"), and NumberField's
+	* blur puts the last valid value back, so a bad entry never gets stored.
+	*/
+	const setEverySec = (typed) => {
+		if (!Number.isFinite(typed) || typed < 10) return;
+		onCfg({ roamEverySec: Math.min(ROAM_MAX_SEC, Math.round(typed)) });
+	};
+	return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(ToggleRow, {
+		label: i18nT("apps.crewCompanion.settings.roam"),
+		hint: i18nT("apps.crewCompanion.settings.roam_hint"),
+		on: enabled,
+		disabled: !rem,
+		onChange: (v) => onCfg({ roamEnabled: v })
+	}), rem && enabled ? /* @__PURE__ */ jsx(NumberField, {
+		label: i18nT("apps.crewCompanion.settings.roam_every"),
+		value: everySec,
+		min: 10,
+		max: ROAM_MAX_SEC,
+		onChange: setEverySec,
+		width: 80
+	}) : null] });
+}
 // src/SettingsSection.tsx
 function SettingsSection({ rem, remError, onCfg, customMins, setCustomMins }) {
 	const ime = useImeGuard();
@@ -291,6 +327,10 @@ function SettingsSection({ rem, remError, onCfg, customMins, setCustomMins }) {
 					})
 				]
 			}) : null,
+			/* @__PURE__ */ jsx(RoamingSettings, {
+				rem,
+				onCfg
+			}),
 			/* @__PURE__ */ jsx(ToggleRow, {
 				label: i18nT("apps.crewCompanion.settings.session_done"),
 				hint: i18nT("apps.crewCompanion.settings.session_done_hint"),

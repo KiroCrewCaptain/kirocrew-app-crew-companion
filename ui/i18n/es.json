@@ -292,6 +292,9 @@
         "how_often": "Con qué frecuencia",
         "offline_hint": "Abre la aplicación de escritorio para cambiar esto.",
         "preset_aria": "Recuérdamelo cada {{mins}} minutos",
+        "roam": "Paseo autónomo",
+        "roam_every": "Paseo cada (segundos)",
+        "roam_hint": "El fantasma da un paseo por la pantalla de vez en cuando y se queda quieto si estás con él.",
         "session_done": "Avísame cuando las sesiones terminen",
         "session_done_hint": "Un aviso breve cuando una tarea termina.",
         "title": "Configuración"

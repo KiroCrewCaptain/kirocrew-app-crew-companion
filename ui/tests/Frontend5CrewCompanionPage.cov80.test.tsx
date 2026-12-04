@@ -88,7 +88,7 @@ afterEach(() => {
 describe('crew-companion/CrewCompanionPage — reads', () => {
   it('renders the live controls once both endpoints answer', async () => {
     render(<CrewCompanionPage />)
-    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(2))
+    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(3))
     expect(apiGet).toHaveBeenCalledWith(REMINDERS_PATH)
     expect(apiGet).toHaveBeenCalledWith(STATS_PATH)
     // Both endpoints up: no "isn't running" section.
@@ -100,7 +100,7 @@ describe('crew-companion/CrewCompanionPage — reads', () => {
     // live companion whose stats path merely drifted.
     routes({ rem: new Error('zz-reminders-down') })
     render(<CrewCompanionPage />)
-    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(2))
+    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(3))
     expect(document.querySelector('.cc-offline')).toBeNull()
   })
 
@@ -138,7 +138,7 @@ describe('crew-companion/CrewCompanionPage — reads', () => {
 describe('crew-companion/CrewCompanionPage — writes', () => {
   it('moves the switch immediately and clears an earlier failure on success', async () => {
     render(<CrewCompanionPage />)
-    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(2))
+    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(3))
     const [breaks] = screen.getAllByRole('switch')
     expect(breaks.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(breaks)
@@ -152,7 +152,7 @@ describe('crew-companion/CrewCompanionPage — writes', () => {
 
   it('announces a failed config write and re-reads the truth', async () => {
     render(<CrewCompanionPage />)
-    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(2))
+    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(3))
     apiPost.mockRejectedValue(new Error('zz-config-broke'))
     const before = apiGet.mock.calls.length
     fireEvent.click(screen.getAllByRole('switch')[0])
@@ -162,7 +162,7 @@ describe('crew-companion/CrewCompanionPage — writes', () => {
 
   it('adds a reminder and clears the draft only once it landed', async () => {
     render(<CrewCompanionPage />)
-    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(2))
+    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(3))
     const input = document.querySelector('.cc-add-input') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'zzz in 10 minutes' } })
     fireEvent.submit(document.querySelector('.cc-add') as HTMLFormElement)
@@ -175,7 +175,7 @@ describe('crew-companion/CrewCompanionPage — writes', () => {
 
   it('keeps the draft and says why when the add fails', async () => {
     render(<CrewCompanionPage />)
-    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(2))
+    await waitFor(() => expect(screen.getAllByRole('switch').length).toBe(3))
     apiPost.mockRejectedValue(new Error('zz-add-broke'))
     const input = document.querySelector('.cc-add-input') as HTMLInputElement
     fireEvent.change(input, { target: { value: 'zzz in 10 minutes' } })

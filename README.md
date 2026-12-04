@@ -121,6 +121,10 @@ screens it moves to the screen you drag it to. Click it once to see its panel.
 4. **Right-click** the companion for **Change avatar** and **Turn off companion**.
 5. On the page, the **⋯** next to a reminder offers **Skip just the next one** (for a repeating one),
    **Edit** and **Change schedule**; **×** removes it.
+6. To let the companion stroll around the screen now and then, switch on
+   **Wander on its own** in **Settings** and set **Wander every (seconds)**
+   (10 to 3600, 120 by default). It is off by default, waits while a bubble,
+   panel, menu or the gallery is open, and slows down at night.
 
 ## Settings & data
 
