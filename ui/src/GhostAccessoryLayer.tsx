@@ -41,6 +41,7 @@ import coffeeUrl from './assets/props/coffee.svg'
 import flowerUrl from './assets/props/flower.svg'
 import partyHatUrl from './assets/props/partyhat.svg'
 import popperUrl from './assets/props/popper.svg'
+import santaHatUrl from './assets/props/santahat.svg'
 import sleepMaskUrl from './assets/props/sleepmask.svg'
 import sunglassesUrl from './assets/props/sunglasses.svg'
 
@@ -131,6 +132,16 @@ const GhostAccessoryLayer: React.FC<GhostAccessoryLayerProps> = ({ id, pose }) =
     return (
       <div style={box(mx - span * 1.64, my - span * 2.28, span * 2.832)}>
         <img src={partyHatUrl} alt="" style={IMG} />
+      </div>
+    )
+  }
+
+  // The Santa hat sits square on the crown, its band just above the eyes
+  // (the party hat is tilted off to one side instead).
+  if (id === 'santahat') {
+    return (
+      <div style={box(mx - span * 0.55, my - span * 2.2, span * 3.4)}>
+        <img src={santaHatUrl} alt="" style={IMG} />
       </div>
     )
   }

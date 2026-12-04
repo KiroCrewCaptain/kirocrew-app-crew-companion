@@ -32,7 +32,22 @@ afterEach(cleanup)
 /** Props whose art is a bundled SVG file rather than inline JSX. */
 const ASSET_BACKED: GhostAccessory[] = [
   'flower', 'partyhat', 'antenna', 'sleepmask', 'popper', 'coffee',
+  'santahat',
 ]
+
+describe('the Santa hat', () => {
+  it('is a pickable prop with its own label that does not hide the eyes', () => {
+    expect(GHOST_ACCESSORIES.map((a) => a.id)).toContain('santahat')
+    expect(GHOST_ACCESSORIES.find((a) => a.id === 'santahat')?.labelKey).toBe('apps.crewCompanion.accessory.santahat')
+    expect(HIDES_EYES.has('santahat')).toBe(false)
+  })
+
+  it('ships as a self-contained SVG with no scripts or external references', () => {
+    const svg = readFileSync(join(__dirname, '..', 'src', 'assets', 'props', 'santahat.svg'), 'utf8')
+    expect(svg).toMatch(/^<svg[^>]*viewBox="0 0 240 200"/)
+    expect(svg).not.toMatch(/<script|href=|url\(|<foreignObject|\son[a-z]+\s*=/i)
+  })
+})
 
 describe('ghost accessory layer', () => {
   it('draws nothing at all for "none"', () => {
