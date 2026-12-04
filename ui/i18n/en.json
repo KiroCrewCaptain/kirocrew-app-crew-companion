@@ -288,6 +288,9 @@
         "how_often": "How often",
         "offline_hint": "Open the desktop app to change these.",
         "preset_aria": "Nudge me every {{mins}} minutes",
+        "roam": "Wander on its own",
+        "roam_every": "Wander every (seconds)",
+        "roam_hint": "The ghost strolls around the screen now and then, and stays still while you are busy with it.",
         "session_done": "Tell me when sessions are done",
         "session_done_hint": "A short nudge when a task finishes.",
         "title": "Settings"

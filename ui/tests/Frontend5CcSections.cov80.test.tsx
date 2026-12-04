@@ -52,7 +52,8 @@ describe('crew-companion/SettingsSection', () => {
     )
     expect(container.querySelector('.cc-hint')).not.toBeNull()
     const switches = screen.getAllByRole('switch')
-    expect(switches.length).toBe(2)
+    // The roaming switch is a third backend setting, disabled offline too.
+    expect(switches.length).toBe(3)
     for (const s of switches) expect((s as HTMLButtonElement).disabled).toBe(true)
     // How-often is hidden while nudges are off.
     expect(container.querySelector('.cc-every')).toBeNull()
@@ -76,7 +77,7 @@ describe('crew-companion/SettingsSection', () => {
         setCustomMins={vi.fn()}
       />,
     )
-    const [breaks, session] = screen.getAllByRole('switch')
+    const [breaks, , session] = screen.getAllByRole('switch')
     fireEvent.click(breaks)
     fireEvent.click(session)
     expect(onCfg).toHaveBeenNthCalledWith(1, { breakNudgesEnabled: false })
