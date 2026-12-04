@@ -45,6 +45,7 @@ import { useMood } from './useMood'
 import { useEdgeHide } from './useEdgeHide'
 import { useWalking } from './useWalking'
 import { useIdleFidget } from './useIdleFidget'
+import { effectiveAccessory, msUntilNextMidnight } from './seasonalAccessory'
 import { normaliseCustomRandomNames, useRandomClips } from './useRandomClips'
 import { activeAnimFor, CELEBRATE_MS, CELEBRATE_PROP_HOLD_MS, type PetAnim } from './petAnim'
 
@@ -498,6 +499,13 @@ export function Companion() {
   /** A prop worn only for the length of a celebration; overlays the saved one. */
   const [celebrateProp, setCelebrateProp] = useState<GhostAccessory | null>(null)
   const celebrateTimerRef = useRef<number | null>(null)
+  // Today's date for the seasonal prop, refreshed at each local midnight so the
+  // Santa hat comes off on 1 January 00:00 without a reload.
+  const [today, setToday] = useState(() => new Date())
+  useEffect(() => {
+    const t = window.setTimeout(() => setToday(new Date()), msUntilNextMidnight(today) + 1_000)
+    return () => window.clearTimeout(t)
+  }, [today])
   /**
    * The live poll, exposed so the backend's fire doorbell can run it at once.
    *
@@ -1400,7 +1408,7 @@ export function Companion() {
             clipName={petState === 'idle' ? activeClip : undefined}
             trackCursor
             flipX={facingRight}
-            accessory={celebrateProp ?? savedProp}
+            accessory={effectiveAccessory(celebrateProp, savedProp, today)}
           />
         </div>
       </div>

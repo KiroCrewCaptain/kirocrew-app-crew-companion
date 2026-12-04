@@ -10,6 +10,7 @@
  */
 export type GhostAccessory =
   | 'none' | 'sunglasses' | 'flower' | 'antenna' | 'partyhat' | 'sleepmask' | 'coffee' | 'popper'
+  | 'santahat'
 
 export const GHOST_ACCESSORIES: { id: GhostAccessory; labelKey: string }[] = [
   { id: 'none', labelKey: 'apps.crewCompanion.accessory.noprop' },
@@ -18,6 +19,7 @@ export const GHOST_ACCESSORIES: { id: GhostAccessory; labelKey: string }[] = [
   { id: 'popper', labelKey: 'apps.crewCompanion.accessory.popper' },
   { id: 'sleepmask', labelKey: 'apps.crewCompanion.accessory.sleepmask' },
   { id: 'coffee', labelKey: 'apps.crewCompanion.accessory.coffee' },
+  { id: 'santahat', labelKey: 'apps.crewCompanion.accessory.santahat' },
 ]
 
 /**

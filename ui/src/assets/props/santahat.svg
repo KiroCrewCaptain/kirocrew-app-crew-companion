@@ -1,0 +1,17 @@
+<svg width="240" height="200" viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Santa hat (crew-companion-clippo). Drawn for the ghost's crown in
+       the same flat style as the other props, with the dark outline the ghost body
+       itself uses so the white fur reads against the white head. No external
+       references, no scripts. -->
+  <!-- Cap: rises from the fur band and flops over to the right. -->
+  <path d="M32 150C38 92 78 42 140 30C176 23 204 38 214 70C206 64 194 62 184 66C178 92 186 122 206 150Z"
+        fill="#D7263D" stroke="#1A1A1A" stroke-width="7" stroke-linejoin="round"/>
+  <!-- Fold shadow on the cap. -->
+  <path d="M152 46C130 70 122 106 128 148H160C150 116 152 80 168 56C163 51 158 48 152 46Z" fill="#A81C2F"/>
+  <!-- Pompom at the tip. -->
+  <circle cx="210" cy="76" r="20" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="7"/>
+  <circle cx="216" cy="82" r="8" fill="#E9E9E9"/>
+  <!-- White fur trim. -->
+  <rect x="16" y="138" width="210" height="44" rx="22" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="7"/>
+  <path d="M34 170C60 176 100 177 140 175C170 174 196 172 212 168" stroke="#E2E2E2" stroke-width="8" stroke-linecap="round"/>
+</svg>
