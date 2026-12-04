@@ -101,3 +101,37 @@ export type PetState =
   | 'offline'
 
 export type PetMood = 'neutral' | 'happy' | 'sleepy' | 'curious' | 'busy' | 'scared'
+
+/** GET /notifications payload (backend/notifications.py `panel_payload`). */
+export type PermissionState = 'granted' | 'missing' | 'unknown' | 'unavailable'
+
+export interface NotificationApp {
+  app: string
+  count: number
+  /** The Dock showed "N+": at least `count`. */
+  plus: boolean
+  seen: number
+  interest: boolean
+  /** Unix seconds of the last count change. */
+  lastChange: number
+}
+
+export interface NotificationHistoryEntry {
+  app: string
+  count: number | null
+  at: number
+  title?: string | null
+  body?: string | null
+}
+
+export interface NotificationsPayload {
+  permissions: {
+    accessibility: PermissionState
+    fullDiskAccess: PermissionState
+    prompted: boolean
+  }
+  source: { dock: string; db: string }
+  config: { pollSec: number; retentionMax: number; retentionHours: number; showContent: boolean }
+  apps: NotificationApp[]
+  history: NotificationHistoryEntry[]
+}

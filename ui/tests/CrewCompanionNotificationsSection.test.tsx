@@ -1,0 +1,156 @@
+/**
+ * the notifications panel section, driven through a stubbed transport.
+ *
+ * What a user sees per permission state, that a switch posts the closed body the
+ * backend expects, and that text from the backend is rendered as text.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+
+import {
+  NOTIFICATIONS_CLEAR_PATH,
+  NOTIFICATIONS_CONFIG_PATH,
+  NOTIFICATIONS_INTEREST_PATH,
+  NOTIFICATIONS_PATH,
+  OPEN_SETTINGS_PATH,
+  REQUEST_ACCESSIBILITY_PATH,
+} from '../src/constants'
+import { policyFor, isSticky, SESSION_DONE_MS, type NotifKind } from '../src/notificationPolicy'
+import type { NotificationsPayload } from '../src/types'
+
+const apiGet = vi.fn()
+const apiPost = vi.fn()
+vi.mock('../src/api', () => ({
+  apiGet: (path: string) => apiGet(path),
+  apiPost: (path: string, body?: unknown) => apiPost(path, body),
+}))
+
+const NotificationsSection = (await import('../src/NotificationsSection')).default
+
+function payload(over: Partial<NotificationsPayload> = {}): NotificationsPayload {
+  return {
+    permissions: {
+      accessibility: 'granted',
+      fullDiskAccess: 'unknown',
+      prompted: false,
+    },
+    source: { dock: 'ok', db: 'off' },
+    config: { pollSec: 5, retentionMax: 200, retentionHours: 72, showContent: false },
+    apps: [{ app: 'Mail', count: 3, plus: false, seen: 0, interest: false, lastChange: 1_800_000_000 }],
+    history: [],
+    ...over,
+  }
+}
+
+beforeEach(() => {
+  apiGet.mockReset()
+  apiPost.mockReset()
+  apiPost.mockResolvedValue({ ok: true })
+})
+
+describe('NotificationsSection', () => {
+  it('lists the apps and posts the closed interest body', async () => {
+    apiGet.mockResolvedValue(payload())
+    render(<NotificationsSection />)
+    const toggle = await screen.findByRole('switch', { name: 'Mail' })
+    fireEvent.click(toggle)
+    await waitFor(() =>
+      expect(apiPost).toHaveBeenCalledWith(NOTIFICATIONS_INTEREST_PATH, { app: 'Mail', interest: true }),
+    )
+  })
+
+  it('shows the permission banner and asks for Accessibility through the owner route', async () => {
+    apiGet.mockResolvedValue(
+      payload({ permissions: { ...payload().permissions, accessibility: 'missing' } }),
+    )
+    render(<NotificationsSection />)
+    const grant = await screen.findByRole('button', { name: 'Grant access' })
+    fireEvent.click(grant)
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith(REQUEST_ACCESSIBILITY_PATH, {}))
+    expect(screen.getByRole('alert')).toHaveTextContent('Accessibility')
+  })
+
+  it('disables the grant button once the native dialog was shown, and asks the backend to open Settings', async () => {
+    apiGet.mockResolvedValue(
+      payload({ permissions: { ...payload().permissions, accessibility: 'missing', prompted: true } }),
+    )
+    render(<NotificationsSection />)
+    expect(await screen.findByRole('button', { name: 'Grant access' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith(OPEN_SETTINGS_PATH, { kind: 'accessibility' }))
+    expect(screen.queryByRole('link', { name: 'Open Settings' })).toBeNull()
+  })
+
+  it('asks for Full Disk Access only when content is on', async () => {
+    const missing = { ...payload().permissions, fullDiskAccess: 'missing' as const }
+    apiGet.mockResolvedValue(payload({ permissions: missing }))
+    const { unmount } = render(<NotificationsSection />)
+    await screen.findByRole('switch', { name: 'Mail' })
+    expect(screen.queryByRole('button', { name: 'Open Settings' })).toBeNull()
+    unmount()
+
+    apiGet.mockResolvedValue(
+      payload({ permissions: missing, config: { ...payload().config, showContent: true } }),
+    )
+    render(<NotificationsSection />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Settings' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith(OPEN_SETTINGS_PATH, { kind: 'full_disk' }))
+  })
+
+  it('posts the content opt-in, mark-read and clear with closed bodies', async () => {
+    apiGet.mockResolvedValue(payload())
+    render(<NotificationsSection />)
+    fireEvent.click(await screen.findByRole('switch', { name: 'Show content' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith(NOTIFICATIONS_CONFIG_PATH, { showContent: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as read' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith(NOTIFICATIONS_CLEAR_PATH, { what: 'read' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear history' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith(NOTIFICATIONS_CLEAR_PATH, { what: 'history' }))
+  })
+
+  it('renders backend text as text, never as markup', async () => {
+    const hostile = '<img src=x onerror=alert(1)>'
+    apiGet.mockResolvedValue(
+      payload({
+        apps: [{ app: hostile, count: 1, plus: false, seen: 0, interest: false, lastChange: 1 }],
+        history: [{ app: hostile, count: null, at: 1, title: hostile, body: hostile }],
+        config: { ...payload().config, showContent: true },
+      }),
+    )
+    const { container } = render(<NotificationsSection />)
+    await screen.findByRole('switch', { name: hostile })
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('says it is unavailable when the read fails', async () => {
+    apiGet.mockRejectedValue(new Error('503'))
+    render(<NotificationsSection />)
+    expect(await screen.findByText('Notifications are not available right now.')).toBeInTheDocument()
+  })
+
+  it('treats a payload of the wrong shape as unavailable', async () => {
+    apiGet.mockResolvedValue({ nonsense: true })
+    render(<NotificationsSection />)
+    expect(await screen.findByText('Notifications are not available right now.')).toBeInTheDocument()
+    expect(apiGet).toHaveBeenCalledWith(NOTIFICATIONS_PATH)
+  })
+})
+
+describe('the "99+" badge', () => {
+  it('shows the plus next to the count', async () => {
+    apiGet.mockResolvedValue(
+      payload({ apps: [{ app: 'Mail', count: 99, plus: true, seen: 0, interest: false, lastChange: 1 }] }),
+    )
+    render(<NotificationsSection />)
+    expect(await screen.findByText(/99\+ pending/)).toBeInTheDocument()
+  })
+})
+
+describe('the macapp bubble kind', () => {
+  it('falls to the default policy: a short, closable glance like "other"', () => {
+    const kind = 'macapp' as NotifKind
+    expect(policyFor(kind)).toEqual(policyFor('other'))
+    expect(policyFor(kind).dismissMs).toBe(SESSION_DONE_MS)
+    expect(isSticky(kind)).toBe(false)
+  })
+})

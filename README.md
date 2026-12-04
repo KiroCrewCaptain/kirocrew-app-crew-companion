@@ -121,12 +121,20 @@ screens it moves to the screen you drag it to. Click it once to see its panel.
 4. **Right-click** the companion for **Change avatar** and **Turn off companion**.
 5. On the page, the **⋯** next to a reminder offers **Skip just the next one** (for a repeating one),
    **Edit** and **Change schedule**; **×** removes it.
+6. On macOS, the page's **Mac notifications** card lists the apps that show a
+   badge in the Dock. Mark the ones you care about and the companion tells you
+   when their count goes up (the app name and the number only). This needs the
+   **Accessibility** permission for KiroCrew; **Show content** (off by default)
+   also keeps the title and text of new notifications and needs **Full Disk
+   Access**.
 
 ## Settings & data
 
 - **Where your data lives:** `~/.kiro/crew/apps/crew-companion/data/` (or under
   `$KIROCREW_HOME` if you set it): your reminders and settings in
-  `crew-companion-reminders.json`, your avatars in `appearances/`.
+  `crew-companion-reminders.json`, your avatars in `appearances/`, and on macOS
+  the notifications card's state and recent history in `notifications.json`
+  (owner-only, at most 200 entries and 72 hours by default).
 - **What leaves your computer:** nothing, unless you use **Import from PetDex**,
   which looks the pet up on petdex.dev and downloads its art from there. The
   **petdex.dev** link opens in your browser.

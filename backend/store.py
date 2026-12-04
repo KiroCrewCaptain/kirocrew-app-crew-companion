@@ -718,6 +718,16 @@ class CompanionStore:
             self._queue_locked("command", text=target)
         return {"ok": True}
 
+    def queue_external(self, text: str, *, kind: str = "macapp") -> None:
+        """Queue an already-resolved line from outside the reminder engine.
+
+        Rides the same queue and doorbell as every other fire (``_queue_locked``),
+        so the cap, the sequence numbers and ``on_fire`` behave identically. ``text``
+        is bounded here because a fire is persisted with the pending queue.
+        """
+        with self._lock:
+            self._queue_locked(kind, text=text[:200])
+
     # ── the tick ────────────────────────────────────────────────────────────
 
     def _is_away(self) -> bool:
