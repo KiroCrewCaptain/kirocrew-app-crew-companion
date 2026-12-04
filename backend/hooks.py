@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from . import _host, runtime
+from .notifications import NotificationMonitor
 from .store import CompanionStore
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,7 @@ async def on_startup(ctx: Any) -> None:
         if runtime.store.write_blocked:
             await asyncio.to_thread(runtime.store.load)
         runtime.store.start()
+        _start_notifier(Path(ctx.data_dir))
         return
 
     """
@@ -90,7 +92,18 @@ async def on_startup(ctx: Any) -> None:
     await asyncio.to_thread(store.load)
     store.start()
     runtime.store = store
+    _start_notifier(data_dir)
     logger.info("crew-companion: runtime started (data dir %s)", data_dir)
+
+
+def _start_notifier(data_dir: Path) -> None:
+    """Build (once) and start the notifications monitor. Idempotent."""
+    store = runtime.store
+    if store is None:
+        return
+    if runtime.notifier is None:
+        runtime.notifier = NotificationMonitor(data_dir, store.queue_external)
+    runtime.notifier.start()
 
 
 async def on_shutdown(ctx: Any) -> None:  # noqa: ARG001 — ctx unused, kept for the ABI
@@ -100,6 +113,8 @@ async def on_shutdown(ctx: Any) -> None:  # noqa: ARG001 — ctx unused, kept fo
     by an enable resumes with the accumulated stats and the in-flight break
     schedule instead of starting from zero.
     """
+    if runtime.notifier is not None:
+        await runtime.notifier.stop()
     if runtime.store is not None:
         await asyncio.to_thread(runtime.store.stop)
         logger.info("crew-companion: runtime stopped")

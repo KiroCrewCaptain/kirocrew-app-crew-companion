@@ -88,6 +88,12 @@ EVERY_ROUTE = [
     ("post", "/appearances/import"),
     ("post", "/appearances/save-sprite"),
     ("post", "/petdex/fetch"),
+    ("get", "/notifications"),
+    ("post", "/notifications/interest"),
+    ("post", "/notifications/clear"),
+    ("post", "/notifications/config"),
+    ("post", "/permissions/request-accessibility"),
+    ("post", "/permissions/open-settings"),
 ]
 
 
@@ -96,7 +102,7 @@ EVERY_ROUTE = [
 
 class TestGate:
     def test_the_route_table_is_the_built_ins(self):
-        """The same methods and paths the built-in mounted, relative to its base."""
+        """The built-in's methods and paths, plus the notification routes."""
         table = sorted((r.method.lower(), r.path) for r in routes.register_routes(None))
         assert table == sorted(EVERY_ROUTE)
 
