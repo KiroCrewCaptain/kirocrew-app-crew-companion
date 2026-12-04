@@ -127,12 +127,20 @@ screens it moves to the screen you drag it to. Click it once to see its panel.
    **Wander on its own** in **Settings** and set **Wander every (seconds)**
    (10 to 3600, 120 by default). It is off by default, waits while a bubble,
    panel, menu or the gallery is open, and slows down at night.
+8. On macOS, the page's **Mac notifications** card lists the apps that show a
+   badge in the Dock. Mark the ones you care about and the companion tells you
+   when their count goes up (the app name and the number only). This needs the
+   **Accessibility** permission for KiroCrew; **Show content** (off by default)
+   also keeps the title and text of new notifications and needs **Full Disk
+   Access**.
 
 ## Settings & data
 
 - **Where your data lives:** `~/.kiro/crew/apps/crew-companion/data/` (or under
   `$KIROCREW_HOME` if you set it): your reminders and settings in
-  `crew-companion-reminders.json`, your avatars in `appearances/`.
+  `crew-companion-reminders.json`, your avatars in `appearances/`, and on macOS
+  the notifications card's state and recent history in `notifications.json`
+  (owner-only, at most 200 entries and 72 hours by default).
 - **What leaves your computer:** nothing, unless you use **Import from PetDex**,
   which looks the pet up on petdex.dev and downloads its art from there. The
   **petdex.dev** link opens in your browser.
