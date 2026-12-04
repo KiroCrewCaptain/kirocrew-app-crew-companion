@@ -89,3 +89,11 @@ export const APPEARANCE_DELETE_PATH = `${API_BASE}/appearances/delete`
 
 /** Transparent gutter around the gallery card. Must match GALLERY_PAD in galleryWindow.js. */
 export const GALLERY_PAD = 24
+
+/** The macOS notifications panel (see backend/notifications.py). */
+export const NOTIFICATIONS_PATH = `${API_BASE}/notifications`
+export const NOTIFICATIONS_INTEREST_PATH = `${API_BASE}/notifications/interest`
+export const NOTIFICATIONS_CLEAR_PATH = `${API_BASE}/notifications/clear`
+export const NOTIFICATIONS_CONFIG_PATH = `${API_BASE}/notifications/config`
+export const REQUEST_ACCESSIBILITY_PATH = `${API_BASE}/permissions/request-accessibility`
+export const OPEN_SETTINGS_PATH = `${API_BASE}/permissions/open-settings`

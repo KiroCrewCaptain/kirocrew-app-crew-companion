@@ -1,5 +1,5 @@
-import { C as appFetch, E as i18nT, S as WINDOW_PATH, T as currentLocale, f as DISABLE_PATH, g as POLL_MS, l as BREAK_PRESETS, p as ENABLE_PATH, v as REMINDERS_PATH, w as setTransport, x as STATS_PATH } from "./chunks/constants-De1Fjrra.mjs";
-import { a as labelFor, c as sortedReminders, i as clampBreakMins, n as RadioChipGroup, o as localMidnight, r as radioChip, s as repeatLabel, t as parseReminder } from "./chunks/reminderParse-CJkDpEbU.mjs";
+import { A as setTransport, C as REMINDERS_PATH, D as STATS_PATH, M as i18nT, O as WINDOW_PATH, T as REQUEST_ACCESSIBILITY_PATH, _ as NOTIFICATIONS_PATH, f as DISABLE_PATH, g as NOTIFICATIONS_INTEREST_PATH, h as NOTIFICATIONS_CONFIG_PATH, j as currentLocale, k as appFetch, l as BREAK_PRESETS, m as NOTIFICATIONS_CLEAR_PATH, p as ENABLE_PATH, v as OPEN_SETTINGS_PATH, x as POLL_MS } from "./chunks/constants-D49ooKm4.mjs";
+import { a as labelFor, c as sortedReminders, i as clampBreakMins, n as RadioChipGroup, o as localMidnight, r as radioChip, s as repeatLabel, t as parseReminder } from "./chunks/reminderParse-CIMpwA4l.mjs";
 import { n as errorText, t as Select } from "./chunks/Select-DskXH9SX.mjs";
 import { a as fmtWeekday } from "./chunks/format-B9AOzdKC.mjs";
 import { useAppApi, useImeGuard, useLanguageGeneration } from "@kirocrew/app-sdk";
@@ -301,6 +301,194 @@ function SettingsSection({ rem, remError, onCfg, customMins, setCustomMins }) {
 			/* @__PURE__ */ jsx("div", {
 				className: "cc-note",
 				children: i18nT("apps.crewCompanion.settings.always_notify_note")
+			})
+		]
+	});
+}
+// src/NotificationsSection.tsx
+/**
+* NotificationsSection — which Mac apps have unread badges, which ones the ghost
+* should tell you about, and whether macOS has granted the permissions to know.
+*
+* Every string from the backend (app names, titles, bodies) is rendered as React text, never as HTML.
+*/
+/** While a permission is still missing the panel re-checks sooner, to notice the grant. */
+var PENDING_POLL_MS = 3e3;
+var HISTORY_SHOWN = 8;
+function whenText(unixSeconds) {
+	return unixSeconds > 0 ? (/* @__PURE__ */ new Date(unixSeconds * 1e3)).toLocaleTimeString() : "";
+}
+function NotificationsSection() {
+	const [data, setData] = useState(null);
+	const [failed, setFailed] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const load = useCallback(async () => {
+		try {
+			const next = await apiGet(NOTIFICATIONS_PATH);
+			if (!next || !next.permissions || !Array.isArray(next.apps)) throw new Error("unexpected payload");
+			setData(next);
+			setFailed(false);
+		} catch {
+			setFailed(true);
+		}
+	}, []);
+	const permissionPending = data !== null && (data.permissions.accessibility === "missing" || data.config.showContent && data.permissions.fullDiskAccess === "missing");
+	useEffect(() => {
+		load();
+		const t = setInterval(() => {
+			load();
+		}, permissionPending ? PENDING_POLL_MS : POLL_MS);
+		return () => clearInterval(t);
+	}, [load, permissionPending]);
+	/** A write, then a fresh read; a failed write shows the unavailable note via the read. */
+	const act = useCallback(async (run) => {
+		setBusy(true);
+		try {
+			await run();
+		} catch {}
+		await load();
+		setBusy(false);
+	}, [load]);
+	if (failed && data === null) return /* @__PURE__ */ jsx(Card, {
+		title: i18nT("apps.crewCompanion.notifications.title"),
+		icon: Bell,
+		children: /* @__PURE__ */ jsx("div", {
+			className: "cc-hint",
+			children: i18nT("apps.crewCompanion.notifications.unavailable")
+		})
+	});
+	if (data === null) return /* @__PURE__ */ jsx(Card, {
+		title: i18nT("apps.crewCompanion.notifications.title"),
+		icon: Bell,
+		children: /* @__PURE__ */ jsx("div", {
+			className: "cc-hint",
+			children: i18nT("apps.crewCompanion.notifications.checking")
+		})
+	});
+	const { permissions, config } = data;
+	/** The backend opens the pane (the desktop shell only forwards https links). */
+	const openSettings = (kind) => {
+		act(() => apiPost(OPEN_SETTINGS_PATH, { kind }));
+	};
+	return /* @__PURE__ */ jsxs(Card, {
+		title: i18nT("apps.crewCompanion.notifications.title"),
+		icon: Bell,
+		children: [
+			/* @__PURE__ */ jsx("div", {
+				className: "cc-note",
+				role: "status",
+				children: i18nT("apps.crewCompanion.notifications.permissions_row", {
+					ax: i18nT(`apps.crewCompanion.notifications.state_${permissions.accessibility}`),
+					fda: i18nT(`apps.crewCompanion.notifications.state_${permissions.fullDiskAccess}`)
+				})
+			}),
+			permissions.accessibility === "missing" ? /* @__PURE__ */ jsxs("div", {
+				className: "cc-hint",
+				role: "alert",
+				children: [
+					/* @__PURE__ */ jsx("p", { children: i18nT("apps.crewCompanion.notifications.ax_missing") }),
+					/* @__PURE__ */ jsx("p", { children: i18nT("apps.crewCompanion.notifications.permission_owner_note") }),
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "cc-btn",
+						disabled: busy || permissions.prompted,
+						onClick: () => {
+							act(() => apiPost(REQUEST_ACCESSIBILITY_PATH, {}));
+						},
+						children: i18nT("apps.crewCompanion.notifications.grant_access")
+					}),
+					" ",
+					/* @__PURE__ */ jsx("button", {
+						type: "button",
+						className: "cc-btn",
+						disabled: busy,
+						onClick: () => openSettings("accessibility"),
+						children: i18nT("apps.crewCompanion.notifications.open_settings")
+					}),
+					permissions.prompted ? /* @__PURE__ */ jsx("p", { children: i18nT("apps.crewCompanion.notifications.restart_hint") }) : null
+				]
+			}) : null,
+			config.showContent && permissions.fullDiskAccess === "missing" ? /* @__PURE__ */ jsxs("div", {
+				className: "cc-hint",
+				role: "alert",
+				children: [/* @__PURE__ */ jsx("p", { children: i18nT("apps.crewCompanion.notifications.fda_missing") }), /* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "cc-btn",
+					disabled: busy,
+					onClick: () => openSettings("full_disk"),
+					children: i18nT("apps.crewCompanion.notifications.open_settings")
+				})]
+			}) : null,
+			data.source.dock === "error" || data.source.db === "schema_mismatch" || data.source.db === "error" ? /* @__PURE__ */ jsx("div", {
+				className: "cc-hint",
+				children: i18nT("apps.crewCompanion.notifications.degraded")
+			}) : null,
+			data.apps.length === 0 ? /* @__PURE__ */ jsx("div", {
+				className: "cc-hint",
+				children: i18nT("apps.crewCompanion.notifications.empty")
+			}) : data.apps.map((a) => /* @__PURE__ */ jsx(ToggleRow, {
+				label: a.app,
+				hint: i18nT("apps.crewCompanion.notifications.row_hint", {
+					count: a.plus ? `${a.count}+` : a.count,
+					time: whenText(a.lastChange)
+				}),
+				on: a.interest,
+				disabled: busy,
+				onChange: (v) => {
+					act(() => apiPost(NOTIFICATIONS_INTEREST_PATH, {
+						app: a.app,
+						interest: v
+					}));
+				}
+			}, a.app)),
+			/* @__PURE__ */ jsxs("div", {
+				style: {
+					display: "flex",
+					gap: 8,
+					margin: "8px 0"
+				},
+				children: [/* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "cc-btn",
+					disabled: busy,
+					onClick: () => {
+						act(() => apiPost(NOTIFICATIONS_CLEAR_PATH, { what: "read" }));
+					},
+					children: i18nT("apps.crewCompanion.notifications.mark_read")
+				}), /* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "cc-btn",
+					disabled: busy,
+					onClick: () => {
+						act(() => apiPost(NOTIFICATIONS_CLEAR_PATH, { what: "history" }));
+					},
+					children: i18nT("apps.crewCompanion.notifications.clear")
+				})]
+			}),
+			/* @__PURE__ */ jsx(ToggleRow, {
+				label: i18nT("apps.crewCompanion.notifications.show_content"),
+				hint: i18nT("apps.crewCompanion.notifications.show_content_hint"),
+				on: config.showContent,
+				disabled: busy,
+				onChange: (v) => {
+					act(() => apiPost(NOTIFICATIONS_CONFIG_PATH, { showContent: v }));
+				}
+			}),
+			data.history.length > 0 ? /* @__PURE__ */ jsx("ul", {
+				className: "cc-muted",
+				"aria-label": i18nT("apps.crewCompanion.notifications.history"),
+				children: data.history.slice(0, HISTORY_SHOWN).map((h, i) => /* @__PURE__ */ jsxs("li", { children: [
+					whenText(h.at),
+					" ",
+					h.app,
+					h.count !== null ? ` (${h.count})` : "",
+					h.title ? `: ${h.title}` : "",
+					h.body ? ` ${h.body}` : ""
+				] }, `${h.at}-${h.app}-${i}`))
+			}) : null,
+			/* @__PURE__ */ jsx("div", {
+				className: "cc-note",
+				children: i18nT("apps.crewCompanion.notifications.privacy_note")
 			})
 		]
 	});
@@ -6037,6 +6225,7 @@ function CrewCompanionPage() {
 					customMins,
 					setCustomMins
 				}),
+				/* @__PURE__ */ jsx(NotificationsSection, {}),
 				/* @__PURE__ */ jsx(RemindersSection, {
 					rem,
 					remError,
