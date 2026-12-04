@@ -121,6 +121,8 @@ screens it moves to the screen you drag it to. Click it once to see its panel.
 4. **Right-click** the companion for **Change avatar** and **Turn off companion**.
 5. On the page, the **⋯** next to a reminder offers **Skip just the next one** (for a repeating one),
    **Edit** and **Change schedule**; **×** removes it.
+6. In December the default ghost wears a **Santa hat** unless you picked a prop
+   yourself; it comes off on 1 January. You can also pick it in the gallery.
 
 ## Settings & data
 
