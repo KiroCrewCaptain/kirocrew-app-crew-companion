@@ -258,16 +258,45 @@ def due_reminders(reminders: Iterable[Reminder], now: datetime) -> list[Reminder
 
 
 def _first_slot_after(slot: datetime, step: timedelta, now: datetime) -> datetime:
-    """The earliest ``slot + k * step`` (``k >= 0``) that is STRICTLY after ``now``.
+    """The earliest ``_slot(slot, step, k)`` (``k >= 0``) that is STRICTLY after ``now``.
 
-    The number of whole steps is one division, not a loop. A loop needed a
-    ceiling against a pathological interval, and a reminder stale by more than
-    the ceiling stopped short of ``now``: still due, so it fired again on the
-    next scheduler tick, once per tick until it caught up.
+    The number of whole steps is one division, not a loop over every step. A
+    loop needed a ceiling against a pathological interval, and a reminder stale
+    by more than the ceiling stopped short of ``now``: still due, so it fired
+    again on the next scheduler tick, once per tick until it caught up. The two
+    loops below only correct that guess by the clock changes in between, which
+    move a slot by hours, so each runs at most once or twice.
     """
     if slot > now:
         return slot
-    return slot + ((now - slot) // step + 1) * step
+    k = (now - slot) // step + 1
+    # A whole-day interval keeps the local clock time across a daylight-saving
+    # change, so the elapsed-time guess above can be one slot off either way.
+    while k > 1 and _slot(slot, step, k - 1) > now:
+        k -= 1
+    while _slot(slot, step, k) <= now:
+        k += 1
+    return _slot(slot, step, k)
+
+
+def _slot(slot: datetime, step: timedelta, k: int) -> datetime:
+    """``slot + k * step``: whole days move by local calendar days, the rest by elapsed time.
+
+    An instant the local zone cannot convert (year 1, or before 1970 on
+    Windows) falls back to elapsed time rather than stopping the tick.
+
+    shortcut: a local time inside the spring-forward gap (02:30 where the clocks
+    jump from 02:00 to 03:00) fires an hour later that day. A reminder that
+    fires on that day then stays at 03:30, because the store holds only the
+    next instant, the same one a 03:30 reminder holds; one rolled past the day
+    in a single step keeps 02:30. Storing the local time of day would close it.
+    """
+    if step % timedelta(days=1):
+        return slot + k * step
+    try:
+        return (slot.astimezone().replace(tzinfo=None) + k * step).astimezone()
+    except (OverflowError, OSError, ValueError):
+        return slot + k * step
 
 
 def advance(reminder: Reminder, now: datetime) -> Reminder:
@@ -303,7 +332,7 @@ def skip_once(reminder: Reminder, now: datetime) -> Reminder:
         return reminder
 
     step = timedelta(minutes=max(1, reminder.recurrence.every_minutes))
-    next_at = _first_slot_after(parse_iso(reminder.fire_at) + step, step, now)
+    next_at = _first_slot_after(_slot(parse_iso(reminder.fire_at), step, 1), step, now)
     return replace(reminder, fire_at=to_iso(next_at))
 
 
