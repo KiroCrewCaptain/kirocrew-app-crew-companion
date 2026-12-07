@@ -1,13 +1,14 @@
-import { C as appFetch, E as i18nT, b as SKIP_PATH, l as BREAK_PRESETS, u as BREATHING_DONE_PATH, v as REMINDERS_PATH, y as REMOVE_PATH } from "./chunks/constants-DwWbiVDS.mjs";
-import { a as petBridge, s as injectCss, t as WindowRoot } from "./chunks/WindowRoot-BhWFjY8p.mjs";
-import { t as PetAvatar } from "./chunks/PetAvatar-sG14WJX7.mjs";
-import { i as useDialogFocusTrap, r as useSkin, t as PANEL_FONT } from "./chunks/panelSkin-Dym6Xbbd.mjs";
+import { C as appFetch, E as i18nT, b as SKIP_PATH, l as BREAK_PRESETS, u as BREATHING_DONE_PATH, v as REMINDERS_PATH, y as REMOVE_PATH } from "./chunks/constants-BZ6BWkz3.mjs";
+import { a as petBridge, s as injectCss, t as WindowRoot } from "./chunks/WindowRoot-s6S1Zoqx.mjs";
+import { t as PetAvatar } from "./chunks/PetAvatar-D6LPuwKC.mjs";
+import { i as useDialogFocusTrap, r as useSkin, t as PANEL_FONT } from "./chunks/panelSkin-CboDnkO1.mjs";
 import { i as fmtUnit, r as fmtTime, t as fmtDateFields } from "./chunks/format-B9AOzdKC.mjs";
-import { a as labelFor, c as sortedReminders, i as clampBreakMins, n as RadioChipGroup, r as radioChip, t as parseReminder } from "./chunks/reminderParse-C01OBj8Z.mjs";
+import { a as labelFor, c as sortedReminders, i as clampBreakMins, n as RadioChipGroup, r as radioChip, t as parseReminder } from "./chunks/reminderParse-YpVJpL-2.mjs";
 import { useImeGuard } from "@kirocrew/app-sdk";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Plus, X } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+import { ErrorNotice } from "@kirocrew/app-sdk/ui";
 // src/panel.window.css?inline
 var panel_window_default = "/* The panel window's document styles: the <style> block of the built-in's panel.html. The\n   window's own root is `.cc-window-root` (the built-in's `#root`), which the\n   entry renders over the whole window. */\n      html,\n      body {\n        margin: 0;\n        padding: 0;\n        width: 100%;\n        height: 100%;\n        background: transparent !important;\n        overflow: hidden;\n        -webkit-user-select: none;\n        user-select: none;\n      }\n      .cc-window-root {\n        position: fixed;\n        inset: 0;\n        /* = PANEL_PAD */\n        padding: 32px;\n        box-sizing: border-box;\n        width: 100%;\n        height: 100%;\n      }\n    \n";
 // src/breathing.css?inline
@@ -292,7 +293,7 @@ function BreathingOverlay({ onDone, onEnd }) {
 	});
 }
 // src/panel.css?inline
-var panel_default = "/*\n * Panel design tokens.\n *\n * A real stylesheet rather than string constants in TypeScript: these are CSS\n * values, and the i18n gate cannot tell a font stack from a sentence, so holding\n * them as strings reads as untranslated user-facing text. Declaring them as custom\n * properties also makes them themeable, which string constants are not.\n */\n:root {\n  /*\n   * Rounded rather than the system default: the panel is a companion surface, not\n   * a settings dialog.\n   */\n  --cc-panel-font: ui-rounded, \"SF Pro Rounded\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;\n  --cc-panel-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);\n}\n\n/*\n * Open animation (spec: option C — a spring, then a short content cascade). Ported\n * verbatim from the desktop app's panel.html; timings/easings are unchanged.\n *\n * The card owns its own background and radius, so scaling it reveals the desktop\n * rather than a window rectangle. Its transform-origin is set inline by PanelCard\n * from the side the panel opened on (`left top` / `right top`), so the card grows\n * OUT OF the companion. The cubic-bezier overshoots past scale(1); the window's\n * transparent gutter (PANEL_PAD = 32 in panelPlacement.js) is what keeps that\n * overshoot from being clipped.\n */\n.cc-card {\n  animation: ccSpring 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both;\n}\n@keyframes ccSpring {\n  from { opacity: 0; transform: scale(0.88); }\n  to   { opacity: 1; transform: scale(1); }\n}\n\n/* The four card sections rise in sequence just after the card lands. */\n.cc-cascade > * { animation: ccUp 0.2s ease-out both; }\n.cc-cascade > *:nth-child(1) { animation-delay: 0.06s; }\n.cc-cascade > *:nth-child(2) { animation-delay: 0.11s; }\n.cc-cascade > *:nth-child(3) { animation-delay: 0.15s; }\n.cc-cascade > *:nth-child(4) { animation-delay: 0.19s; }\n@keyframes ccUp {\n  from { opacity: 0; transform: translateY(6px); }\n  to   { opacity: 1; transform: translateY(0); }\n}\n\n/* Motion is decorative — never let it make the panel unusable. */\n@media (prefers-reduced-motion: reduce) {\n  .cc-card,\n  .cc-cascade > * {\n    animation: none !important;\n    opacity: 1 !important;\n    transform: none !important;\n  }\n}\n";
+var panel_default = "/*\n * Panel design tokens.\n *\n * A real stylesheet rather than string constants in TypeScript: these are CSS\n * values, and the i18n gate cannot tell a font stack from a sentence, so holding\n * them as strings reads as untranslated user-facing text. Declaring them as custom\n * properties also makes them themeable, which string constants are not.\n */\n:root {\n  /*\n   * Rounded rather than the system default: the panel is a companion surface, not\n   * a settings dialog.\n   */\n  --cc-panel-font: ui-rounded, \"SF Pro Rounded\", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;\n  --cc-panel-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);\n}\n\n/*\n * Open animation (spec: option C — a spring, then a short content cascade). Ported\n * verbatim from the desktop app's panel.html; timings/easings are unchanged.\n *\n * The card owns its own background and radius, so scaling it reveals the desktop\n * rather than a window rectangle. Its transform-origin is set inline by PanelCard\n * from the side the panel opened on (`left top` / `right top`), so the card grows\n * OUT OF the companion. The cubic-bezier overshoots past scale(1); the window's\n * transparent gutter (PANEL_PAD = 32 in panelPlacement.js) is what keeps that\n * overshoot from being clipped.\n */\n.cc-card {\n  animation: ccSpring 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both;\n}\n@keyframes ccSpring {\n  from { opacity: 0; transform: scale(0.88); }\n  to   { opacity: 1; transform: scale(1); }\n}\n\n/* The four card sections rise in sequence just after the card lands. */\n.cc-cascade > * { animation: ccUp 0.2s ease-out both; }\n.cc-cascade > *:nth-child(1) { animation-delay: 0.06s; }\n.cc-cascade > *:nth-child(2) { animation-delay: 0.11s; }\n.cc-cascade > *:nth-child(3) { animation-delay: 0.15s; }\n.cc-cascade > *:nth-child(4) { animation-delay: 0.19s; }\n@keyframes ccUp {\n  from { opacity: 0; transform: translateY(6px); }\n  to   { opacity: 1; transform: translateY(0); }\n}\n\n/* Motion is decorative — never let it make the panel unusable. */\n@media (prefers-reduced-motion: reduce) {\n  .cc-card,\n  .cc-cascade > * {\n    animation: none !important;\n    opacity: 1 !important;\n    transform: none !important;\n  }\n}\n\n/*\n * The Settings view's not-saved notice. The panel window does not load the\n * dashboard stylesheet, so ErrorNotice's own utility classes do not apply here;\n * this sizes it like the rest of the panel's text.\n */\n.cc-panel-save-notice {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 10.5px;\n  line-height: 1.45;\n}\n";
 // src/ReminderInput.tsx
 /**
 * The natural-language add row — shared by the panel's main view and the full
@@ -784,12 +785,47 @@ var Toggle = ({ on, onChange, label, hint }) => {
 		})]
 	});
 };
+/**
+* The notice for a refused save: it names the setting and says it went back, so
+* the control that just moved reads as the stored value rather than a glitch.
+* One whole sentence per setting, not a name inserted into a template, so each
+* language can phrase it as a sentence of its own.
+*/
+function saveFailedText(key) {
+	switch (key) {
+		case "breakNudgesEnabled": return i18nT("apps.crewCompanion.view.saveFailedBreaks");
+		case "breakReminderMins": return i18nT("apps.crewCompanion.view.saveFailedInterval");
+		case "sessionNotificationsEnabled": return i18nT("apps.crewCompanion.view.saveFailedSession");
+	}
+}
+/** What SettingsView shows until the desktop app's first read answers. */
+var SETTINGS_DEFAULTS = {
+	breakNudgesEnabled: true,
+	sessionNotificationsEnabled: true,
+	breakReminderMins: 45
+};
 var SettingsView = () => {
 	const ime = useImeGuard();
 	const skin = useSkin();
-	const [breakOn, setBreakOn] = useState(true);
-	const [sessionOn, setSessionOn] = useState(true);
-	const [breakMins, setBreakMins] = useState(45);
+	const [breakOn, setBreakOn] = useState(SETTINGS_DEFAULTS.breakNudgesEnabled);
+	const [sessionOn, setSessionOn] = useState(SETTINGS_DEFAULTS.sessionNotificationsEnabled);
+	const [breakMins, setBreakMins] = useState(SETTINGS_DEFAULTS.breakReminderMins);
+	/**
+	* The settings as the desktop app last reported them (the defaults until the
+	* first read answers). A refused save goes back to these, not to the value from
+	* before the click: after two quick picks that both fail, the second one's
+	* "before" is the first unsaved pick.
+	*/
+	const stored = useRef(SETTINGS_DEFAULTS);
+	/**
+	* The newest save per key. Only the newest one may put its key back: an older
+	* failure answering after a newer pick would otherwise undo that pick.
+	*/
+	const latestSave = useRef({});
+	/** Set when the newest save of a setting was not taken; cleared by the next save. */
+	const [saveFailed, setSaveFailed] = useState(null);
+	/** Set when the newest read of the settings did not answer; cleared by the next one that does. */
+	const [loadFailed, setLoadFailed] = useState(false);
 	/**
 	* The in-progress custom interval. `null` means "not editing" — distinct from
 	* `''`, which means the user has cleared the field and is about to type. Using
@@ -808,22 +844,59 @@ var SettingsView = () => {
 	*
 	* `apply` is shared by both paths so they cannot drift in which keys they honour.
 	*/
-	useEffect(() => {
-		const apply = (c) => {
-			if (!c) return;
-			if (typeof c?.breakNudgesEnabled === "boolean") setBreakOn(c.breakNudgesEnabled);
-			if (typeof c?.sessionNotificationsEnabled === "boolean") setSessionOn(c.sessionNotificationsEnabled);
-			if (typeof c?.breakReminderMins === "number") {
-				setBreakMins(c.breakReminderMins);
-				setCustomDraft(null);
-			}
+	const apply = useCallback((c, keepDraft = false) => {
+		if (!c) return;
+		stored.current = {
+			...stored.current,
+			...c
 		};
-		api?.getCrewCompanionConfig?.().then(apply).catch(() => {});
-		const off = api?.onConfigUpdated?.(() => {
-			api?.getCrewCompanionConfig?.().then(apply).catch(() => {});
-		});
-		return () => off?.();
+		if (typeof c?.breakNudgesEnabled === "boolean") setBreakOn(c.breakNudgesEnabled);
+		if (typeof c?.sessionNotificationsEnabled === "boolean") setSessionOn(c.sessionNotificationsEnabled);
+		if (typeof c?.breakReminderMins === "number") {
+			setBreakMins(c.breakReminderMins);
+			if (!keepDraft) setCustomDraft(null);
+		}
 	}, []);
+	/**
+	* One read of the stored settings. The bridge answers `null` for a refusal or an
+	* unreachable gateway; either that or a rejection leaves the controls on what they
+	* showed before, so say the view did not load rather than let them pass for the
+	* stored values. The next read that answers clears it.
+	*/
+	const read = useCallback(() => {
+		api?.getCrewCompanionConfig?.().then((c) => {
+			setLoadFailed(!c);
+			apply(c);
+		}).catch(() => setLoadFailed(true));
+	}, [apply]);
+	useEffect(() => {
+		read();
+		const off = api?.onConfigUpdated?.(() => read());
+		return () => off?.();
+	}, [read]);
+	/**
+	* Persist one change. The control moved on the click; when the desktop app did
+	* not take the write (`updateConfig` resolves false for a refusal or an
+	* unreachable gateway), put the key back to its stored value and say so, as
+	* the app page does for the same settings.
+	*/
+	const save = (key, value) => {
+		const id = (latestSave.current[key] ?? 0) + 1;
+		latestSave.current[key] = id;
+		setSaveFailed(null);
+		api?.updateConfig?.({ [key]: value }).then((saved) => {
+			if (saved) {
+				stored.current = {
+					...stored.current,
+					[key]: value
+				};
+				return;
+			}
+			if (latestSave.current[key] !== id) return;
+			setSaveFailed(key);
+			apply({ [key]: stored.current[key] }, true);
+		});
+	};
 	return /* @__PURE__ */ jsxs("div", {
 		style: {
 			display: "grid",
@@ -840,7 +913,7 @@ var SettingsView = () => {
 					on: breakOn,
 					onChange: (v) => {
 						setBreakOn(v);
-						api?.updateConfig?.({ breakNudgesEnabled: v });
+						save("breakNudgesEnabled", v);
 					},
 					label: i18nT("apps.crewCompanion.view.breaksLabel"),
 					hint: i18nT("apps.crewCompanion.view.breaksHint")
@@ -876,7 +949,7 @@ var SettingsView = () => {
 									onClick: () => {
 										setBreakMins(m);
 										setCustomDraft(null);
-										api?.updateConfig?.({ breakReminderMins: m });
+										save("breakReminderMins", m);
 									},
 									...radioChip(active),
 									style: {
@@ -909,7 +982,7 @@ var SettingsView = () => {
 									setCustomDraft(null);
 									if (next === null) return;
 									setBreakMins(next);
-									api?.updateConfig?.({ breakReminderMins: next });
+									save("breakReminderMins", next);
 								}
 							}),
 							onChange: (e) => setCustomDraft(e.target.value),
@@ -945,10 +1018,21 @@ var SettingsView = () => {
 					on: sessionOn,
 					onChange: (v) => {
 						setSessionOn(v);
-						api?.updateConfig?.({ sessionNotificationsEnabled: v });
+						save("sessionNotificationsEnabled", v);
 					},
 					label: i18nT("apps.crewCompanion.view.sessionLabel"),
 					hint: i18nT("apps.crewCompanion.view.sessionHint")
+				})
+			}),
+			(saveFailed || loadFailed) && /* @__PURE__ */ jsx("div", {
+				style: {
+					padding: "2px 10px 0",
+					color: skin.accentText
+				},
+				children: /* @__PURE__ */ jsx(ErrorNotice, {
+					message: saveFailed ? saveFailedText(saveFailed) : i18nT("apps.crewCompanion.view.loadFailed"),
+					variant: "inline",
+					className: "cc-panel-save-notice"
 				})
 			}),
 			/* @__PURE__ */ jsx("div", {
