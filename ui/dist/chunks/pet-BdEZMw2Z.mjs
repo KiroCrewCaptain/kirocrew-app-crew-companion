@@ -1,6 +1,6 @@
-import { C as appFetch, E as i18nT, _ as PRESENCE_PATH, m as PENDING_PATH } from "./constants-DwWbiVDS.mjs";
-import { n as IDLE_FIDGET_ANIMS, r as activeAnimFor, t as PetAvatar } from "./PetAvatar-sG14WJX7.mjs";
-import { C as randomCelebrateProp, a as petBridge, i as hasCompanionBridge, n as useDocumentImeLatch, s as injectCss, t as WindowRoot } from "./WindowRoot-BhWFjY8p.mjs";
+import { C as appFetch, E as i18nT, _ as PRESENCE_PATH, m as PENDING_PATH } from "./constants-BZ6BWkz3.mjs";
+import { n as IDLE_FIDGET_ANIMS, r as activeAnimFor, t as PetAvatar } from "./PetAvatar-D6LPuwKC.mjs";
+import { C as randomCelebrateProp, a as petBridge, i as hasCompanionBridge, n as useDocumentImeLatch, s as injectCss, t as WindowRoot } from "./WindowRoot-s6S1Zoqx.mjs";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, X } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
