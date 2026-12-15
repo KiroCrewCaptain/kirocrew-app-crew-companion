@@ -354,7 +354,11 @@
         "sessionHint": "A short nudge when a task finishes.",
         "sessionLabel": "Tell me when sessions are done",
         "settingsTitle": "Settings",
-        "skip": "Skip"
+        "skip": "Skip",
+        "loadFailed": "Couldn’t read your saved settings. These may not be current.",
+        "saveFailedBreaks": "Couldn’t save Break nudges. It was set back.",
+        "saveFailedInterval": "Couldn’t save the break interval. It was set back.",
+        "saveFailedSession": "Couldn’t save “Tell me when sessions are done”. It was set back."
       }
     },
     "issueRadar": {
