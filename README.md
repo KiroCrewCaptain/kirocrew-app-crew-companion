@@ -140,7 +140,9 @@ screens it moves to the screen you drag it to. Click it once to see its panel.
   `$KIROCREW_HOME` if you set it): your reminders and settings in
   `crew-companion-reminders.json`, your avatars in `appearances/`, and on macOS
   the notifications card's state and recent history in `notifications/`
-  (owner-only, at most 200 entries and 72 hours by default).
+  (owner-only, at most 200 entries and 72 hours by default). Kiro Crew hides
+  that folder from its agents, but a shell that runs with the sandbox off can
+  still read the stored notifications.
 - **What leaves your computer:** nothing, unless you use **Import from PetDex**,
   which looks the pet up on petdex.dev and downloads its art from there. The
   **petdex.dev** link opens in your browser.
@@ -205,7 +207,8 @@ App Kit seam level 7 for the desktop windows: an overlay on every display
 (`displays: "all"`), a `background` window and a panel `gutter`, and bridge
 level 2 in the desktop app (messages between the app's windows, the drag across
 displays, `showSession`, `openExternal`), which Kiro Crew Desktop has from 0.13.0.
-A gateway older than level 7 refuses the manifest. The backend uses only public
+The app asks for Kiro Crew 0.14.0: from level 10 an agent's file tools refuse the
+folder `credentialMasks` lists. A gateway older than level 7 refuses the manifest. The backend uses only public
 App Kit surface: the owner gate (`ctx.require_owner`), the event bus
 (`ctx.events`), the gateway's own avatar library (`ctx.appearance_packs`, level
 21) and the backend SDK's file retries and owner-only lockdown
