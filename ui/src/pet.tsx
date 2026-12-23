@@ -1122,9 +1122,10 @@ export function Companion() {
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   // Only the active overlay owns the avatar; an inactive view must stay still, or
   // its idle hop would call savePosition and clobber the active display's position.
-  const settled =
-    isActive && posReady && !dragging.current && !isWalking && !isPeeking &&
+  const free =
+    isActive && posReady && !dragging.current && !isWalking &&
     menuAt === null && !reducedMotion
+  const settled = free && !isPeeking
 
   // Built-in ghost: small in-place hop / brief mood flicker.
   /*
@@ -1201,14 +1202,15 @@ export function Companion() {
     playClip: playExtraClip,
   })
 
-  // Autonomous roaming (off by default; see useRoaming.ts).
+  // Autonomous roaming (off by default; see useRoaming.ts). It may start docked, the
+  // default position: walkTo undocks first.
   const roamQuiet = () =>
     isActiveRef.current && !dragging.current && menuAt === null && bubble === null &&
     !panelOpen && !galleryOpenRef.current
   useRoaming({
     isWalking,
     readSettings: async () => roamSettingsFromConfig(await petBridge.getCrewCompanionConfig?.()),
-    canStart: () => settled && roamQuiet(),
+    canStart: () => free && roamQuiet(),
     keepGoing: roamQuiet,
     getPos: () => pos,
     walkTo,

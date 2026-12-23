@@ -1031,6 +1031,17 @@ describe('docking at a screen edge', () => {
     expect(petEl().style.opacity).toBe('1')
   })
 
+  it('starts roaming from that default docked position when roaming is on', async () => {
+    savedPos = null
+    config = { ...config, roamEnabled: true, roamEverySec: 10 }
+    await mountPet()
+    await waitFor(() => expect(petEl().style.transform).toContain('rotate(25deg)'))
+    expect(petEl().style.left).toBe('0px')
+    // The hook first reads the switch 5 s after mount.
+    await waitFor(() => expect(petEl().style.left).not.toBe('0px'), namedCeiling('ROAM_WALK_STARTED', 15_000))
+    expect(petEl().style.transform).not.toContain('rotate(25deg)')
+  }, 25_000)
+
   it('becomes visible only once the saved position has arrived', async () => {
     await mountPet()
     await waitFor(() => expect(petEl().style.opacity).toBe('1'))

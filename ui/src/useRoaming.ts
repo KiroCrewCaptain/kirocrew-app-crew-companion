@@ -85,7 +85,7 @@ export interface RoamingOptions {
   isWalking: boolean
   /** Reads the current settings from the backend config; a failure means "off". */
   readSettings: () => Promise<RoamSettings>
-  /** Whole gate for starting: the upstream `settled` plus no bubble / panel / gallery. */
+  /** Whole gate for starting: the upstream `free` (docked is fine) plus no bubble / panel / gallery. */
   canStart: () => boolean
   /** The same gate without the walking term, re-checked while a roam walk is running. */
   keepGoing: () => boolean
@@ -195,7 +195,7 @@ export function useRoaming(opts: RoamingOptions): void {
       o.setCelebrateProp(gesture.prop)
       gestureTimer.current = setTimeout(() => optsRef.current.setCelebrateProp(null), gesture.holdMs)
     } else if (gesture.id === 'look') {
-      o.setMood('curious')
+      // No curious mood here: its own motion outranks a fidget (petAnim.ts activeAnimFor).
       o.playFidget('look', gesture.holdMs)
     } else {
       o.setMood('sleepy')

@@ -106,6 +106,18 @@ describe('useRoaming', () => {
     expect(o.setCelebrateProp).toHaveBeenLastCalledWith(null)
   })
 
+  it('plays look without a mood, whose own motion would hide it', async () => {
+    // 0.3 is under the arrival chance and picks the second gesture, by day and by night.
+    vi.mocked(Math.random).mockReturnValue(0.3)
+    const o = options()
+    const { rerender } = renderHook((p: RoamingOptions) => useRoaming(p), { initialProps: o })
+    await vi.advanceTimersByTimeAsync(5_000)
+    rerender({ ...o, isWalking: true })
+    rerender({ ...o, isWalking: false })
+    expect(o.playFidget).toHaveBeenCalledWith('look', 2_500)
+    expect(o.setMood).not.toHaveBeenCalled()
+  })
+
   it('skips accessory gestures when the user already wears a prop', async () => {
     const o = options({ getSavedProp: () => 'flower' })
     const { rerender } = renderHook((p: RoamingOptions) => useRoaming(p), { initialProps: o })
