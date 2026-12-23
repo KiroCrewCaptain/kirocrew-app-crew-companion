@@ -133,6 +133,17 @@ describe('NotificationsSection', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   })
 
+  it('says that reading failed when the database cannot be opened although access is granted', async () => {
+    apiGet.mockResolvedValue(
+      payload({
+        permissions: { ...payload().permissions, fullDiskAccess: 'granted' },
+        source: { dock: 'ok', db: 'fda_missing' },
+      }),
+    )
+    render(<NotificationsSection />)
+    expect(await screen.findByText(/reading failed/)).toBeInTheDocument()
+  })
+
   it('renders backend text as text, never as markup', async () => {
     const hostile = '<img src=x onerror=alert(1)>'
     apiGet.mockResolvedValue(
@@ -180,7 +191,7 @@ describe('the "99+" badge', () => {
 
 describe('the macapp bubble kind', () => {
   it('falls to the default policy: a short, closable glance like "other"', () => {
-    const kind = 'macapp' as NotifKind
+    const kind: NotifKind = 'macapp'
     expect(policyFor(kind)).toEqual(policyFor('other'))
     expect(policyFor(kind).dismissMs).toBe(SESSION_DONE_MS)
     expect(isSticky(kind)).toBe(false)

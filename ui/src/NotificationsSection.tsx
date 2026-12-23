@@ -168,7 +168,8 @@ export default function NotificationsSection() {
         </div>
       ) : null}
 
-      {data.source.dock === 'error' || data.source.db === 'schema_mismatch' || data.source.db === 'error' ? (
+      {data.source.dock === 'error' || data.source.db === 'schema_mismatch' || data.source.db === 'error' ||
+      (data.source.db === 'fda_missing' && permissions.fullDiskAccess === 'granted') ? (
         <div className="cc-hint">{i18nT('apps.crewCompanion.notifications.degraded')}</div>
       ) : null}
 
