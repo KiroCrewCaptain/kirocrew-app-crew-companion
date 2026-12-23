@@ -497,7 +497,7 @@ function NotificationsSection() {
 					children: i18nT("apps.crewCompanion.notifications.open_settings")
 				})]
 			}) : null,
-			data.source.dock === "error" || data.source.db === "schema_mismatch" || data.source.db === "error" ? /* @__PURE__ */ jsx("div", {
+			data.source.dock === "error" || data.source.db === "schema_mismatch" || data.source.db === "error" || data.source.db === "fda_missing" && permissions.fullDiskAccess === "granted" ? /* @__PURE__ */ jsx("div", {
 				className: "cc-hint",
 				children: i18nT("apps.crewCompanion.notifications.degraded")
 			}) : null,

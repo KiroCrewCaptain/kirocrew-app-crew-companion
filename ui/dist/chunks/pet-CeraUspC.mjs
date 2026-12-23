@@ -1720,7 +1720,11 @@ function nextBubble(current, incoming, now) {
 			show: pending.text
 		};
 	}
-	if (current && !current.sticky) {
+	if (incoming.kind === "macapp" && current && !current.sticky) return {
+		pending: current,
+		show: null
+	};
+	if (current && !current.sticky && current.kind !== "macapp") {
 		const count = current.count + 1;
 		const pending = {
 			text: collapsedText(count),
@@ -1743,6 +1747,7 @@ function nextBubble(current, incoming, now) {
 		count: 1,
 		at: now
 	};
+	if (incoming.kind === "macapp") pending.kind = "macapp";
 	return {
 		pending,
 		show: pending.text
@@ -2428,6 +2433,8 @@ function Companion() {
 	* cannot be dismissed.
 	*/
 	const cursorRef = useRef(readStoredCursor());
+	/** Fires handled ahead of the cursor, while a Mac app's line in front of them waits. */
+	const aheadRef = useRef(/* @__PURE__ */ new Set());
 	/**
 	* The live "tell me when sessions are done" preference.
 	*
@@ -2707,24 +2714,37 @@ function Companion() {
 					if (!again.ok) return;
 					data = await again.json();
 					if (stopped) return;
+					aheadRef.current.clear();
 				}
 				if (!isOwnerRef.current || readStoredCursor() > since) return;
+				const ahead = aheadRef.current;
 				for (const f of data.fires) {
-					if (f.kind !== "command") continue;
+					if (f.kind !== "command" || ahead.has(f.seq)) continue;
+					ahead.add(f.seq);
 					const ts = Date.parse(f.at);
 					if (Number.isFinite(ts) && Date.now() - ts > COMMAND_FRESH_MS) continue;
 					petBridge.reportWindowCommand?.(f.text);
 				}
-				const speakable = data.fires.filter((f) => f.kind !== "command");
+				const speakable = data.fires.filter((f) => f.kind !== "command" && !ahead.has(f.seq));
 				const commitCursor = (seq) => {
+					if (speakable.some((f) => f.kind === "macapp" && f.seq < seq)) {
+						ahead.add(seq);
+						return;
+					}
 					cursorRef.current = seq;
 					writeStoredCursor(seq);
+					for (const s of ahead) if (s <= seq) ahead.delete(s);
 				};
 				if (speakable.length === 0) {
 					commitCursor(data.cursor);
 					return;
 				}
-				const latest = speakable[0];
+				const now = Date.now();
+				const latest = speakable.find((f) => f.kind !== "macapp" || nextBubble(slotRef.current, {
+					text: f.text,
+					kind: "macapp"
+				}, now).show !== null);
+				if (!latest) return;
 				const kind = latest.kind || "other";
 				let text = latest.text;
 				if (latest.key) {
@@ -2735,7 +2755,6 @@ function Companion() {
 					}
 					text = phrase;
 				}
-				const now = Date.now();
 				if (kind === "break" || kind === "break-breathe" || kind === "reminder") {
 					const held = slotRef.current;
 					if (held?.sticky && now - held.at < 9e4) return;
