@@ -281,6 +281,26 @@ class TestOwnerGate:
             await client.close()
 
 
+class TestPendingMacLines:
+    @pytest.mark.asyncio
+    async def test_only_the_owner_gets_them_and_every_cursor_moves_on(self, enabled, store):
+        store.queue_external("Mail: 2")
+        store.queue_external("tea", kind="reminder")
+        ctx = FakeCtx(data_dir=None)
+        client = await _client(ctx)
+        try:
+            for user, texts in ((OWNER, ["Mail: 2", "tea"]), (NON_OWNER, ["tea"])):
+                r = await client.get(f"{BASE}/pending?since=0", headers={"X-Test-User": user})
+                body = await r.json()
+                assert (r.status, body["cursor"]) == (200, 2)
+                assert [f["text"] for f in body["fires"]] == texts
+            # With no such line in the answer the owner gate is not asked, or audited.
+            await client.get(f"{BASE}/pending?since=1", headers={"X-Test-User": NON_OWNER})
+            assert ctx.denials == ["pending_macapp"]
+        finally:
+            await client.close()
+
+
 # ── the gallery goes through the host ───────────────────────────────────────
 
 

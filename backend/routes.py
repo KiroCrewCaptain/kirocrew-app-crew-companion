@@ -163,12 +163,13 @@ async def _handle_stats_get(request: web.Request) -> web.StreamResponse:
     return web.json_response(await asyncio.to_thread(store.stats_payload))
 
 
-async def _handle_pending_get(request: web.Request) -> web.StreamResponse:
+async def _handle_pending_get(request: web.Request, ctx: Any) -> web.StreamResponse:
     """What the companion should say, for the overlay to draw as bubbles.
 
     ``since`` is the last sequence number the caller already showed. Reading is
     non-destructive, so a lost response or a second overlay on another display
-    cannot make a reminder disappear.
+    cannot make a reminder disappear. A Mac app's line goes to the owner only; the
+    answer's ``cursor`` still passes it, so no other caller waits for it.
     """
     store = get_store()
     assert store is not None
@@ -177,7 +178,12 @@ async def _handle_pending_get(request: web.Request) -> web.StreamResponse:
         since = max(0, int(raw))
     except ValueError:
         return _bad_request("since must be an integer", "invalid_cursor")
-    return web.json_response(await asyncio.to_thread(store.drain, since))
+    answer = await asyncio.to_thread(store.drain, since)
+    rest = [fire for fire in answer["fires"] if fire["kind"] != "macapp"]
+    # The gate is asked only when there is such a line: it audits every refusal.
+    if rest != answer["fires"] and await _host.require_owner(ctx, request, "pending_macapp") is not None:
+        answer["fires"] = rest
+    return web.json_response(answer)
 
 
 # ── writes ──────────────────────────────────────────────────────────────────
@@ -566,7 +572,7 @@ def register_routes(ctx: Any) -> list[Route]:
         ),
         Route("POST", "/reminders/config", _owner_write("reminders_config", _handle_config)),
         Route("GET", "/stats", _read(_handle_stats_get)),
-        Route("GET", "/pending", _read(_handle_pending_get)),
+        Route("GET", "/pending", _read(lambda request: _handle_pending_get(request, ctx))),
         Route("POST", "/presence", _owner_write("presence", _handle_presence)),
         Route("GET", "/appearances", _read(gallery(_handle_appearances_get))),
         Route("GET", "/appearances/export", _read(gallery(_handle_appearance_export))),
