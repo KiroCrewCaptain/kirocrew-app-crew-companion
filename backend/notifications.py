@@ -143,8 +143,10 @@ class NotificationMonitor:
         self._loaded = False
         #: Memory is ahead of the file: the next tick of the poll loop saves the full state,
         #: whether or not a count changed. The loop also ticks while ``watch`` is off, where
-        #: this is all it does. Off macOS there is no loop, so there the next write saves it.
+        #: this is all it does. :meth:`stop` tries once too, and so does the next write.
         self._save_owed = False
+        #: Set by :meth:`stop`: a pass still running in its thread stores nothing more.
+        self._stopped = False
 
     # ── persistence ─────────────────────────────────────────────────────────
 
@@ -234,6 +236,8 @@ class NotificationMonitor:
         if not self._loaded:
             self.load()
         with self._lock:
+            if self._stopped:
+                return
             if self._save_owed:
                 self._try_save_locked()
         if not self.watching:
@@ -249,7 +253,7 @@ class NotificationMonitor:
         # source that answered, so a switch of source never reads as a drop or a rise.
         source = "dock" if dock == DOCK_OK else "db" if use_badges and db == DB_OK else None
         with self._lock:
-            if not self.watching:  # turned off during this pass
+            if not self.watching or self._stopped:  # turned off during this pass
                 return
             self._status = {"dock": dock, "db": db}
             changed = content_changed
@@ -320,7 +324,7 @@ class NotificationMonitor:
             with self._lock:
                 # Turned off during the read: keep the cleared mark, or turning it on
                 # later would read in what arrived while it was off.
-                if not self._config["showContent"]:
+                if not self._config["showContent"] or self._stopped:
                     return False
                 self._last_rec_id = newest
             return True
@@ -328,7 +332,7 @@ class NotificationMonitor:
         with self._lock:
             # The user may have turned content off while the rows were being read;
             # their choice wins, so nothing is appended after update_config erased it.
-            if not self._config["showContent"]:
+            if not self._config["showContent"] or self._stopped:
                 return False
             for rec in records:
                 self._last_rec_id = max(self._last_rec_id or 0, rec.rec_id)
@@ -505,12 +509,15 @@ class NotificationMonitor:
 
     def start(self) -> None:
         """Start the poll loop on the running event loop. Idempotent; macOS only."""
+        self._stopped = False
         if sys.platform != "darwin" or (self._task is not None and not self._task.done()):
             return
         self._task = asyncio.get_running_loop().create_task(self._run())
 
     async def stop(self) -> None:
-        """Stop the loop and wait for it."""
+        """Stop the loop and try an owed save once. A pass that is still running in its
+        thread is not waited for: ``_stopped`` keeps it from storing anything."""
+        self._stopped = True
         task, self._task = self._task, None
         if task is not None:
             task.cancel()
@@ -518,6 +525,12 @@ class NotificationMonitor:
                 await task
             except asyncio.CancelledError:
                 pass
+        await asyncio.to_thread(self._save_owed_once)
+
+    def _save_owed_once(self) -> None:
+        with self._lock:  # also waits for a save that had already begun
+            if self._save_owed:
+                self._try_save_locked()
 
     async def _run(self) -> None:
         await asyncio.to_thread(self.load)

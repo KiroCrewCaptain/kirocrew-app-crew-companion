@@ -27,6 +27,8 @@ _APPSVC_PATH = "/System/Library/Frameworks/ApplicationServices.framework/Applica
 _CF_PATH = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
 _UTF8 = 0x08000100  # kCFStringEncodingUTF8
 _BUF = 512
+#: AXError.h: kAXErrorAttributeUnsupported and kAXErrorNoValue, "there is no such value".
+_NO_VALUE_ERRORS = (-25205, -25212)
 _BADGE_NUMBER = re.compile(r"^(\d{1,4})(\+?)$")
 _MAX_NAME = 80
 
@@ -94,8 +96,6 @@ def read_badges(ax: Ax, pid: int) -> list[tuple[str, str]]:
                     out.extend(_list_items(ax, element))
         finally:
             ax.release(children)
-        # A Dock that quit among the tiles only made their labels look missing.
-        ax.release(_children(ax, root))
     finally:
         ax.release(root)
     return out
@@ -193,13 +193,19 @@ class CtypesAx:
         return self._app.AXUIElementCreateApplication(pid)
 
     def copy_attr(self, elem: Any, name: str) -> Any | None:
+        """The value, or ``None`` when there is none; a read that failed raises
+        :class:`AxError`, so it never passes for a missing badge."""
         key = self._cf.CFStringCreateWithCString(None, name.encode("ascii"), _UTF8)
         if not key:
-            return None
+            raise AxError("no attribute name")
         try:
             out = ctypes.c_void_p()
             err = self._app.AXUIElementCopyAttributeValue(elem, key, ctypes.byref(out))
-            return out.value if err == 0 and out.value else None
+            if err == 0:
+                return out.value
+            if err in _NO_VALUE_ERRORS:
+                return None
+            raise AxError(f"attribute not read ({err})")
         finally:
             self._cf.CFRelease(key)
 
@@ -261,10 +267,9 @@ def read_dock_badges() -> list[tuple[str, str]]:
             _cached_pid = dock_pid()
         if _cached_pid is None:
             raise AxError("no Dock process")
-        root = ax.create_app(_cached_pid)
-        alive = ax.copy_attr(root, "AXChildren")
-        ax.release(root)
-        if alive is not None:
-            ax.release(alive)
+        try:
             return read_badges(ax, _cached_pid)
+        except AxError:
+            if attempt == 1:
+                raise
     raise AxError("the Dock did not answer")

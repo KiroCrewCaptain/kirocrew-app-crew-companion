@@ -2,7 +2,7 @@
 
 Every other test uses fakes, which cannot catch a wrong ctypes signature or a value
 released twice: either ends the whole gateway process. Without the Accessibility
-permission ``copy_attr`` gets an error code and macOS shows no dialog, so nothing here
+permission an attribute read gets an error code and macOS shows no dialog, so nothing here
 needs the permission, and ``request_accessibility`` is never called.
 """
 
@@ -26,7 +26,7 @@ def _cf_string(cf: ctypes.CDLL, text: str) -> int:
 
 
 def test_the_signatures_hold_against_the_real_frameworks():
-    _, cf = dock_ax.load_libraries()
+    app, cf = dock_ax.load_libraries()
     assert dock_ax.accessibility_trusted() in (True, False)
     ax = dock_ax.CtypesAx()
 
@@ -49,8 +49,18 @@ def test_the_signatures_hold_against_the_real_frameworks():
     element = ax.create_app(os.getpid())
     assert element
     assert ax.to_str(element) is None  # an element is not a string
-    for name in ("AXRole", "AXChildren"):
-        value = ax.copy_attr(element, name)
-        if value is not None:
+    for name in ("AXRole", "AXChildren", "AXNoSuchAttribute"):
+        key, out = _cf_string(cf, name), vp()
+        code = app.AXUIElementCopyAttributeValue(element, key, ctypes.byref(out))
+        ax.release(key)
+        ax.release(out.value)
+        if name == "AXNoSuchAttribute":
+            assert code != 0
+        if code == 0 or code in dock_ax._NO_VALUE_ERRORS:
+            value = ax.copy_attr(element, name)
+            assert (value is None) == (code != 0), (name, code)
             ax.release(value)
+        else:  # without the permission: an error code, and no dialog
+            with pytest.raises(dock_ax.AxError):
+                ax.copy_attr(element, name)
     ax.release(element)

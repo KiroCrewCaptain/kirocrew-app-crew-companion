@@ -11,6 +11,7 @@ Written with ``unittest`` so it also runs with the standard library alone
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import plistlib
@@ -119,6 +120,20 @@ class TestDockAx(unittest.TestCase):
         for handle in copies + [("root", 1)]:
             self.assertIn(handle, ax.released)
 
+    def test_only_no_value_reads_as_missing(self) -> None:
+        for code, missing in ((-25212, True), (-25205, True), (-25204, False), (-25202, False), (-25200, False)):
+            ax = object.__new__(dock_ax.CtypesAx)
+            ax._cf = mock.Mock()
+            ax._app = mock.Mock()
+            ax._app.AXUIElementCopyAttributeValue.return_value = code
+            with self.subTest(code=code):
+                if missing:
+                    self.assertIsNone(ax.copy_attr(1, "AXStatusLabel"))
+                else:
+                    with self.assertRaises(dock_ax.AxError):
+                        ax.copy_attr(1, "AXStatusLabel")
+                ax._cf.CFRelease.assert_called_once()
+
     def test_an_empty_dock_gives_nothing(self) -> None:
         self.assertEqual(dock_ax.read_badges(FakeAx({"root": {"AXChildren": []}}), 1), [])
         self.assertEqual(dock_ax.read_badges(FakeAx(dock_tree([])), 1), [])
@@ -129,24 +144,26 @@ class TestDockAx(unittest.TestCase):
 
     def test_a_dock_that_stops_answering_during_the_walk_raises(self) -> None:
         class Quits(FakeAx):
-            """Answers ``reads`` attribute reads, then nothing."""
+            """Answers every attribute read but number ``reads``, counted from 0."""
 
             reads = 0
 
             def copy_attr(self, elem: Any, name: str) -> Any | None:
                 self.reads -= 1
-                return super().copy_attr(elem, name) if self.reads >= 0 else None
+                if self.reads == -1:
+                    raise dock_ax.AxError("cannot complete")
+                return super().copy_attr(elem, name)
 
         tree = dock_tree([{"AXTitle": "Mail", "AXStatusLabel": "3"}])
-        # Reads in order: root children, two roles, list children, label, title, root again.
-        for reads in range(7):
+        # Reads in order: root children, two roles, list children, label, title.
+        for reads in range(6):
             ax = Quits(tree)
             ax.reads = reads
             with self.subTest(reads=reads), self.assertRaises(dock_ax.AxError):
                 dock_ax.read_badges(ax, 1)
             self.assertEqual(sorted(map(str, ax.released)), sorted(map(str, ax.created)))
         ax = Quits(tree)
-        ax.reads = 7
+        ax.reads = 6
         self.assertEqual(dock_ax.read_badges(ax, 1), [("Mail", "3")])
 
     def test_dock_pid_uses_a_fixed_argv_without_a_shell(self) -> None:
@@ -728,6 +745,27 @@ class TestAFailedSaveIsNotSuccess(MonitorCase):
                 # The full state is back in the file, not the switch alone.
                 stored = json.loads((self.dir / notifications.FILE_NAME).read_text(encoding="utf-8"))
                 self.assertIs(stored["apps"]["Mail"]["interest"], True)
+
+    def test_stop_tries_an_owed_save_once(self) -> None:
+        self.keep_content()
+        stuck = mock.patch.object(notifications.os, "unlink", side_effect=OSError(30, "read-only"))
+        with disk_full(), stuck, self.assertRaises(OSError):
+            self.monitor.update_config({"watch": False})
+        asyncio.run(self.monitor.stop())
+        self.assert_off_after_a_restart("watch")
+
+    def test_a_pass_still_running_at_stop_stores_nothing(self) -> None:
+        path = self.dir / notifications.FILE_NAME
+        before = path.read_text(encoding="utf-8")
+
+        def read_while_the_app_is_disabled() -> list[tuple[str, str]]:
+            asyncio.run(self.monitor.stop())
+            return [("Mail", "9")]
+
+        self.monitor._read_dock = read_while_the_app_is_disabled
+        self.poll()
+        self.assertEqual(self.apps()["Mail"]["count"], 3)
+        self.assertEqual(path.read_text(encoding="utf-8"), before)
 
     def test_leftover_temp_files_are_removed_at_load_and_when_switching_off(self) -> None:
         leftover = (self.dir / notifications.FILE_NAME).parent / ".notifications-abc.tmp"
