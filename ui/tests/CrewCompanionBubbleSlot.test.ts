@@ -98,4 +98,27 @@ describe('nextBubble', () => {
     expect(second.show).toBe('Error B')
     expect(second.pending).toMatchObject({ sticky: true, kind: 'session-error' })
   })
+
+  it('keeps two Mac lines apart: the second waits, and neither is counted as a job', () => {
+    const first = nextBubble(null, { text: 'Mail: 2', kind: 'macapp' }, T0)
+    expect(first.show).toBe('Mail: 2')
+    const second = nextBubble(first.pending, { text: 'Slack: 1', kind: 'macapp' }, T0 + 1)
+    expect(second).toEqual({ pending: first.pending, show: null })
+    expect(nextBubble(null, { text: 'Slack: 1', kind: 'macapp' }, T0 + 2).show).toBe('Slack: 1')
+  })
+
+  it('makes a Mac line wait behind a reminder and behind finished jobs', () => {
+    const reminder: PendingBubble = { text: 'tea', sticky: false, count: 1, at: T0, kind: 'reminder' }
+    const done = nextBubble(null, { text: 'Task A done', kind: 'session-done' }, T0).pending
+    for (const held of [reminder, done]) {
+      expect(nextBubble(held, { text: 'Mail: 2', kind: 'macapp' }, T0 + 1)).toEqual({ pending: held, show: null })
+    }
+  })
+
+  it('does not count a Mac line on screen when a job finishes', () => {
+    const mac = nextBubble(null, { text: 'Mail: 2', kind: 'macapp' }, T0).pending
+    const done = nextBubble(mac, { text: 'Task A done', kind: 'session-done' }, T0 + 1)
+    expect(done.show).toBe('Task A done')
+    expect(done.pending?.count).toBe(1)
+  })
 })

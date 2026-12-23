@@ -28,6 +28,7 @@ export type NotifKind =
   | 'session-input' // waiting on the user
   | 'session-error'
   | 'approval' // blocked on approval
+  | 'macapp' // a Mac app's name and badge count
   | 'other'
 
 /** What a bubble's call-to-action does when clicked. */

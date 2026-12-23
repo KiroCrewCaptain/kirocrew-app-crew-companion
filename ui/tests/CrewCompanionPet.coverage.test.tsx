@@ -455,6 +455,77 @@ describe('what the companion says when a fire arrives', () => {
   })
 })
 
+describe('a Mac app line in the queue', () => {
+  const cursor = () => window.localStorage.getItem('cc:pendingCursor')
+
+  /** Ring the doorbell and wait until the overlay has read the queue once more. */
+  async function pollOnce(): Promise<void> {
+    const polls = () => calls.filter((u) => u.startsWith(PENDING_PATH)).length
+    const before = polls()
+    ringDoorbell()
+    await waitFor(() => expect(polls()).toBeGreaterThan(before))
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+  }
+
+  function dismiss(): void {
+    fireEvent.click(document.querySelector('.cc-bubble-x') as HTMLElement)
+  }
+
+  it('shows two marked apps one after the other, each with its own number', async () => {
+    queue([
+      fire({ seq: 1, kind: 'macapp', text: 'Mail: 2' }),
+      fire({ seq: 2, kind: 'macapp', text: 'Slack: 1' }),
+    ])
+    await mountPet()
+    await waitFor(() => expect(bubbleText()).toBe('Mail: 2'))
+    await pollOnce()
+    expect(bubbleText()).toBe('Mail: 2')
+    expect(cursor()).toBe('1')
+    dismiss()
+    await waitFor(() => expect(bubbleText()).toBe('Slack: 1'), namedCeiling('SECOND_MAC_LINE', 6000))
+    expect(cursor()).toBe('2')
+  })
+
+  it('leaves a reminder on screen, and holds back nothing queued behind it', async () => {
+    const mac = fire({ seq: 2, kind: 'macapp', text: 'Mail: 2' })
+    queue([fire({ seq: 1, kind: 'reminder', text: 'tea' }), mac])
+    await mountPet()
+    await waitFor(() => expect(bubbleText()).toBe('tea'))
+    await pollOnce()
+    expect(bubbleText()).toBe('tea')
+    expect(cursor()).toBe('1')
+
+    // A later command runs once and a later reminder shows at once, as without the line.
+    queue([mac, fire({ seq: 3, kind: 'command', text: 'gallery' }), fire({ seq: 4, kind: 'reminder', text: 'stretch' })])
+    await pollOnce()
+    await waitFor(() => expect(bubbleText()).toBe('stretch'))
+    await pollOnce()
+    expect(api.galleryOpen).toHaveBeenCalledTimes(1)
+    expect(cursor()).toBe('1')
+
+    dismiss()
+    await waitFor(() => expect(bubbleText()).toBe('Mail: 2'), namedCeiling('MAC_LINE_SHOWN', 6000))
+    // The reminder shown ahead is not shown again, and the cursor passes them all.
+    await pollOnce()
+    await waitFor(() => expect(cursor()).toBe('4'))
+    expect(bubbleText()).toBe('Mail: 2')
+  }, 20_000)
+
+  it('is not counted with finished sessions, and waits behind them', async () => {
+    await mountPet()
+    await waitFor(() => expect(watch).not.toBeNull())
+    watch!.onDone({ slot: 'a', title: 'one', elapsedMs: 1, failed: false })
+    await waitFor(() => expect(bubbleText()).toBe('one'))
+    queue([fire({ seq: 1, kind: 'macapp', text: 'Mail: 2' })])
+    await pollOnce()
+    expect(bubbleText()).toBe('one')
+    watch!.onDone({ slot: 'b', title: 'two', elapsedMs: 1, failed: false })
+    await waitFor(() => expect(bubbleText()).toBe('2 jobs finished'))
+    dismiss()
+    await waitFor(() => expect(bubbleText()).toBe('Mail: 2'), namedCeiling('MAC_LINE_SHOWN', 6000))
+  })
+})
+
 describe('window commands recorded by the dashboard page', () => {
   it('opens the panel for a fresh command and grants focus for the keyboard', async () => {
     queue([fire({ seq: 1, kind: 'command', text: 'panel' })])
