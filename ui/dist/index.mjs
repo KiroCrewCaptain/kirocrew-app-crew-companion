@@ -1,7 +1,7 @@
-import { A as setTransport, C as REMINDERS_PATH, D as STATS_PATH, M as i18nT, O as WINDOW_PATH, T as REQUEST_ACCESSIBILITY_PATH, _ as NOTIFICATIONS_PATH, f as DISABLE_PATH, g as NOTIFICATIONS_INTEREST_PATH, h as NOTIFICATIONS_CONFIG_PATH, j as currentLocale, k as appFetch, l as BREAK_PRESETS, m as NOTIFICATIONS_CLEAR_PATH, p as ENABLE_PATH, v as OPEN_SETTINGS_PATH, x as POLL_MS } from "./chunks/constants-BvHxAZ_I.mjs";
+import { A as setTransport, C as REMINDERS_PATH, D as STATS_PATH, M as i18nT, O as WINDOW_PATH, T as REQUEST_ACCESSIBILITY_PATH, _ as NOTIFICATIONS_PATH, f as DISABLE_PATH, g as NOTIFICATIONS_INTEREST_PATH, h as NOTIFICATIONS_CONFIG_PATH, j as currentLocale, k as appFetch, l as BREAK_PRESETS, m as NOTIFICATIONS_CLEAR_PATH, p as ENABLE_PATH, v as OPEN_SETTINGS_PATH, x as POLL_MS } from "./chunks/constants-CexppPI-.mjs";
 import { n as errorText, r as NumberField, t as Select } from "./chunks/Select-wfcWUwcu.mjs";
 import { t as ROAM_MAX_SEC } from "./chunks/useRoaming-B6hdpUZG.mjs";
-import { a as labelFor, c as sortedReminders, i as clampBreakMins, n as RadioChipGroup, o as localMidnight, r as radioChip, s as repeatLabel, t as parseReminder } from "./chunks/reminderParse-BxZaOon4.mjs";
+import { a as labelFor, c as sortedReminders, i as clampBreakMins, n as RadioChipGroup, o as localMidnight, r as radioChip, s as repeatLabel, t as parseReminder } from "./chunks/reminderParse-BjZScrYF.mjs";
 import { a as fmtWeekday } from "./chunks/format-B9AOzdKC.mjs";
 import { useAppApi, useImeGuard, useLanguageGeneration } from "@kirocrew/app-sdk";
 import * as React$1 from "react";
@@ -427,10 +427,31 @@ function NotificationsSection() {
 	const openSettings = (kind) => {
 		act(() => apiPost(OPEN_SETTINGS_PATH, { kind }));
 	};
+	const watchSwitch = /* @__PURE__ */ jsx(ToggleRow, {
+		label: i18nT("apps.crewCompanion.notifications.watch"),
+		hint: i18nT("apps.crewCompanion.notifications.watch_hint"),
+		on: config.watch,
+		disabled: busy,
+		onChange: (v) => {
+			act(() => apiPost(NOTIFICATIONS_CONFIG_PATH, { watch: v }));
+		}
+	});
+	const saveNote = saveError ? /* @__PURE__ */ jsx("div", {
+		className: "cc-hint",
+		role: "alert",
+		children: i18nT("apps.crewCompanion.reminders.couldnt_save", { error: saveError })
+	}) : null;
+	if (!config.watch) return /* @__PURE__ */ jsxs(Card, {
+		title: i18nT("apps.crewCompanion.notifications.title"),
+		icon: Bell,
+		children: [watchSwitch, saveNote]
+	});
 	return /* @__PURE__ */ jsxs(Card, {
 		title: i18nT("apps.crewCompanion.notifications.title"),
 		icon: Bell,
 		children: [
+			watchSwitch,
+			saveNote,
 			/* @__PURE__ */ jsx("div", {
 				className: "cc-note",
 				role: "status",
@@ -439,11 +460,6 @@ function NotificationsSection() {
 					fda: i18nT(`apps.crewCompanion.notifications.state_${permissions.fullDiskAccess}`)
 				})
 			}),
-			saveError ? /* @__PURE__ */ jsx("div", {
-				className: "cc-hint",
-				role: "alert",
-				children: i18nT("apps.crewCompanion.reminders.couldnt_save", { error: saveError })
-			}) : null,
 			permissions.accessibility === "missing" ? /* @__PURE__ */ jsxs("div", {
 				className: "cc-hint",
 				role: "alert",
