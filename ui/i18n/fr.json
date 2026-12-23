@@ -232,7 +232,9 @@
         "state_unavailable": "non pris en charge ici",
         "state_unknown": "inconnu",
         "title": "Notifications du Mac",
-        "unavailable": "Les notifications ne sont pas disponibles pour le moment."
+        "unavailable": "Les notifications ne sont pas disponibles pour le moment.",
+        "watch": "Surveiller les notifications du Mac",
+        "watch_hint": "Lit les pastilles des apps dans le Dock tant que c’est activé. Désactivé par défaut."
       },
       "offline": {
         "body": "Ouvre-le pour modifier les rappels de pause et définir des rappels — ils vivent dans le compagnon sur ton Mac.",

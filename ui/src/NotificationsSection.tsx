@@ -102,21 +102,41 @@ export default function NotificationsSection() {
   const openSettings = (kind: 'accessibility' | 'full_disk') => {
     void act(() => apiPost(OPEN_SETTINGS_PATH, { kind }))
   }
+  const watchSwitch = (
+    <ToggleRow
+      label={i18nT('apps.crewCompanion.notifications.watch')}
+      hint={i18nT('apps.crewCompanion.notifications.watch_hint')}
+      on={config.watch}
+      disabled={busy}
+      onChange={(v) => { void act(() => apiPost(NOTIFICATIONS_CONFIG_PATH, { watch: v })) }}
+    />
+  )
+  const saveNote = saveError ? (
+    <div className="cc-hint" role="alert">
+      {i18nT('apps.crewCompanion.reminders.couldnt_save', { error: saveError })}
+    </div>
+  ) : null
+
+  if (!config.watch) {
+    return (
+      <Card title={i18nT('apps.crewCompanion.notifications.title')} icon={Bell}>
+        {watchSwitch}
+        {saveNote}
+      </Card>
+    )
+  }
 
   return (
     <Card title={i18nT('apps.crewCompanion.notifications.title')} icon={Bell}>
+      {watchSwitch}
+      {saveNote}
+
       <div className="cc-note" role="status">
         {i18nT('apps.crewCompanion.notifications.permissions_row', {
           ax: i18nT(`apps.crewCompanion.notifications.state_${permissions.accessibility}`),
           fda: i18nT(`apps.crewCompanion.notifications.state_${permissions.fullDiskAccess}`),
         })}
       </div>
-
-      {saveError ? (
-        <div className="cc-hint" role="alert">
-          {i18nT('apps.crewCompanion.reminders.couldnt_save', { error: saveError })}
-        </div>
-      ) : null}
 
       {permissions.accessibility === 'missing' ? (
         <div className="cc-hint" role="alert">

@@ -232,7 +232,9 @@
         "state_unavailable": "non supportato qui",
         "state_unknown": "sconosciuto",
         "title": "Notifiche del Mac",
-        "unavailable": "Le notifiche non sono disponibili al momento."
+        "unavailable": "Le notifiche non sono disponibili al momento.",
+        "watch": "Controlla le notifiche del Mac",
+        "watch_hint": "Legge i badge delle app nel Dock finché è attivo. Disattivato per impostazione predefinita."
       },
       "offline": {
         "body": "Aprilo per cambiare i promemoria per le pause e impostare i promemoria — vivono all'interno del compagno sul tuo Mac.",

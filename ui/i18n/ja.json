@@ -226,7 +226,9 @@
         "state_unavailable": "この環境では非対応",
         "state_unknown": "不明",
         "title": "Macの通知",
-        "unavailable": "現在、通知を利用できません。"
+        "unavailable": "現在、通知を利用できません。",
+        "watch": "Macの通知を見守る",
+        "watch_hint": "オンの間、Dockにあるアプリのバッジを読み取ります。デフォルトはオフです。"
       },
       "offline": {
         "body": "開いて休憩の促しを変更してリマインダーを設定してください — それらはあなたのMac内のコンパニオンの内部に存在します。",

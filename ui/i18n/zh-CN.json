@@ -226,7 +226,9 @@
         "state_unavailable": "此处不支持",
         "state_unknown": "未知",
         "title": "Mac 通知",
-        "unavailable": "通知暂时不可用。"
+        "unavailable": "通知暂时不可用。",
+        "watch": "关注 Mac 通知",
+        "watch_hint": "打开后会读取程序坞中的应用角标。默认关闭。"
       },
       "offline": {
         "body": "打开它就能修改休息提醒、设定提醒事项 — 这些都在你 Mac 上的伙伴里。",

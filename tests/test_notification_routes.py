@@ -25,7 +25,7 @@ for entry in (str(APP_ROOT), str(TESTS)):
 
 from fakehost import OWNER, FakeCtx  # noqa: E402
 
-from backend import notifications, permissions, routes, runtime  # noqa: E402
+from backend import dock_ax, notifications, permissions, routes, runtime  # noqa: E402
 from backend.notifications import NotificationMonitor  # noqa: E402
 from backend.store import CompanionStore  # noqa: E402
 
@@ -49,6 +49,7 @@ class RouteCase(unittest.IsolatedAsyncioTestCase):
             ax_state=lambda: permissions.GRANTED,
             fda_state=lambda _p: permissions.MISSING,
         )
+        self.monitor.update_config({"watch": True})
         runtime.store, runtime.notifier = self.store, self.monitor
         self.addCleanup(self._reset)
 
@@ -198,6 +199,20 @@ class TestClosedSchemas(RouteCase):
     async def test_request_accessibility_takes_no_fields(self) -> None:
         status, answer = await self.post("/permissions/request-accessibility", {"kind": "x"})
         self.assertEqual((status, answer["code"]), (400, "unknown_keys"))
+
+
+class TestWatchOff(RouteCase):
+    async def test_no_route_loads_a_system_library(self) -> None:
+        # The real permission checks, over a loader that must not be reached.
+        runtime.notifier = NotificationMonitor(Path(self._tmp.name) / "off", self.store.queue_external)
+        with mock.patch.object(dock_ax, "load_libraries") as load:
+            r = await self.client.get(f"{BASE}/notifications")
+            self.assertEqual((r.status, (await r.json())["config"]["watch"]), (200, False))
+            status, answer = await self.post("/permissions/request-accessibility", {})
+            self.assertEqual((status, answer["code"]), (409, "watch_off"))
+            status, answer = await self.post("/notifications/config", {"showContent": True})
+            self.assertEqual((status, answer["code"]), (400, "watch_off"))
+        load.assert_not_called()
 
 
 class TestOpenSettings(RouteCase):

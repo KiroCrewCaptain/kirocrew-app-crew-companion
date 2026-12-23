@@ -229,7 +229,9 @@
         "state_unavailable": "hier nicht unterstützt",
         "state_unknown": "unbekannt",
         "title": "Mac-Mitteilungen",
-        "unavailable": "Mitteilungen sind gerade nicht verfügbar."
+        "unavailable": "Mitteilungen sind gerade nicht verfügbar.",
+        "watch": "Mac-Mitteilungen beobachten",
+        "watch_hint": "Liest die App-Kennzeichen im Dock, solange es eingeschaltet ist. Standardmäßig aus."
       },
       "offline": {
         "body": "Öffne es, um Pausenerinnerungen zu ändern und Erinnerungen festzulegen — die leben im Begleiter auf deinem Mac.",

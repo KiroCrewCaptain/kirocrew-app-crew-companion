@@ -233,7 +233,9 @@
         "state_unavailable": "no disponible aquí",
         "state_unknown": "desconocido",
         "title": "Notificaciones del Mac",
-        "unavailable": "Las notificaciones no están disponibles por ahora."
+        "unavailable": "Las notificaciones no están disponibles por ahora.",
+        "watch": "Vigilar las notificaciones del Mac",
+        "watch_hint": "Lee las insignias de las apps en el Dock mientras está activado. Apagado por defecto."
       },
       "offline": {
         "body": "Ábrelo para cambiar los recordatorios de descanso y programar recordatorios: esos viven dentro del compañero en tu Mac.",

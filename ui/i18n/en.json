@@ -230,7 +230,9 @@
         "state_unavailable": "not supported here",
         "state_unknown": "unknown",
         "title": "Mac notifications",
-        "unavailable": "Notifications are not available right now."
+        "unavailable": "Notifications are not available right now.",
+        "watch": "Watch Mac notifications",
+        "watch_hint": "Reads the app badges in the Dock while it is on. Off by default."
       },
       "offline": {
         "body": "Open it to change break nudges and set reminders — those live inside the companion on your Mac.",

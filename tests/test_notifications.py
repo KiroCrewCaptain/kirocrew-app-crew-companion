@@ -269,6 +269,7 @@ class MonitorCase(unittest.TestCase):
         self.ax = permissions.GRANTED
         self.fda = permissions.MISSING
         self.monitor = self.make()
+        self.monitor.update_config({"watch": True})
 
     def make(self) -> NotificationMonitor:
         return NotificationMonitor(
@@ -531,7 +532,6 @@ class TestRetentionAndPersistence(MonitorCase):
 
     def test_a_damaged_file_starts_empty(self) -> None:
         path = self.dir / notifications.FILE_NAME
-        path.parent.mkdir()
         path.write_text("{not json")
         self.monitor.load()
         self.assertEqual(self.monitor.panel_payload()["apps"], [])
@@ -540,6 +540,82 @@ class TestRetentionAndPersistence(MonitorCase):
 def disk_full() -> Any:
     """Every rename in the monitor's save fails, as on a full or read-only disk."""
     return mock.patch.object(notifications.os, "replace", side_effect=OSError(28, "No space left on device"))
+
+
+class TestWatchIsOffUntilTurnedOn(MonitorCase):
+    def unwatched(self, name: str) -> tuple[NotificationMonitor, list[str]]:
+        """A monitor on its own data directory that records every source it touches."""
+        touched: list[str] = []
+
+        def source(label: str, answer: Any) -> Any:
+            return lambda *_: (touched.append(label), answer)[1]
+
+        monitor = NotificationMonitor(
+            self.dir / name,
+            self.alerts.append,
+            read_dock=source("dock", [("Mail", "3")]),
+            db_path=self.dir / "db",
+            ax_state=source("accessibility", permissions.GRANTED),
+            fda_state=source("disk", permissions.GRANTED),
+            now=self.clock,
+        )
+        return monitor, touched
+
+    def test_nothing_is_read_until_it_is_turned_on(self) -> None:
+        monitor, touched = self.unwatched("new")
+        monitor.poll_once()
+        payload = monitor.panel_payload()
+        self.assertIs(payload["config"]["watch"], False)
+        self.assertEqual((touched, payload["apps"]), ([], []))
+        monitor.update_config({"watch": True})
+        monitor.poll_once()
+        self.assertEqual(set(touched), {"accessibility", "disk", "dock"})
+        self.assertEqual([a["app"] for a in monitor.panel_payload()["apps"]], ["Mail"])
+
+    def test_a_config_without_the_key_is_off_and_keeps_no_content(self) -> None:
+        monitor, touched = self.unwatched("old")
+        path = self.dir / "old" / notifications.FILE_NAME
+        path.parent.mkdir(parents=True)
+        entry = {"app": "x", "count": None, "at": self.clock.t, "title": "Secret", "body": "Text"}
+        path.write_text(json.dumps({"config": {"showContent": True}, "history": [entry]}))
+        monitor.poll_once()
+        config = monitor.panel_payload()["config"]
+        self.assertEqual((config["watch"], config["showContent"]), (False, False))
+        self.assertEqual((touched, monitor._history), ([], []))
+
+    def test_content_needs_watch(self) -> None:
+        monitor, _ = self.unwatched("new")
+        with self.assertRaises(notifications.ConfigError) as caught:
+            monitor.update_config({"showContent": True})
+        self.assertEqual(caught.exception.code, "watch_off")
+        self.assertIs(monitor.update_config({"watch": True, "showContent": True})["showContent"], True)
+
+    def test_turning_it_off_stops_and_erases_even_when_not_saved(self) -> None:
+        for save_fails in (False, True):
+            self.monitor.update_config({"watch": True, "showContent": True})
+            self.monitor._history.append(
+                {"app": "x", "count": None, "at": self.clock.t, "title": "Secret", "body": "Text"}
+            )
+            if save_fails:
+                with disk_full(), self.assertRaises(OSError):
+                    self.monitor.update_config({"watch": False})
+            else:
+                self.monitor.update_config({"watch": False})
+            config = self.monitor.panel_payload()["config"]
+            self.assertEqual((config["watch"], config["showContent"]), (False, False))
+            self.assertNotIn("Secret", json.dumps(self.monitor._history))
+            self.dock = [("Mail", "9")]
+            self.poll()
+            self.assertEqual(self.apps(), {})
+
+    def test_a_pass_that_was_running_when_it_was_turned_off_stores_nothing(self) -> None:
+        def read_then_user_turns_it_off() -> list[tuple[str, str]]:
+            self.monitor.update_config({"watch": False})
+            return [("Mail", "3")]
+
+        self.monitor._read_dock = read_then_user_turns_it_off
+        self.poll()
+        self.assertEqual(self.apps(), {})
 
 
 class TestAFailedSaveIsNotSuccess(MonitorCase):

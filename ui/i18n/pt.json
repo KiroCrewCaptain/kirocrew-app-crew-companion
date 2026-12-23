@@ -232,7 +232,9 @@
         "state_unavailable": "não disponível aqui",
         "state_unknown": "desconhecido",
         "title": "Notificações do Mac",
-        "unavailable": "As notificações não estão disponíveis agora."
+        "unavailable": "As notificações não estão disponíveis agora.",
+        "watch": "Acompanhar as notificações do Mac",
+        "watch_hint": "Lê os selos dos aplicativos no Dock enquanto está ativado. Desativado por padrão."
       },
       "offline": {
         "body": "Abra-o para alterar os lembretes de pausa e definir lembretes — eles ficam dentro do companheiro no seu Mac.",

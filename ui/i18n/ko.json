@@ -226,7 +226,9 @@
         "state_unavailable": "여기서는 지원되지 않음",
         "state_unknown": "알 수 없음",
         "title": "Mac 알림",
-        "unavailable": "지금은 알림을 사용할 수 없습니다."
+        "unavailable": "지금은 알림을 사용할 수 없습니다.",
+        "watch": "Mac 알림 지켜보기",
+        "watch_hint": "켜져 있는 동안 Dock의 앱 배지를 읽습니다. 기본값은 꺼짐입니다."
       },
       "offline": {
         "body": "열어서 휴식 알림을 바꾸고 리마인더를 설정하세요 — 이 설정은 Mac의 컴패니언 안에 있습니다.",

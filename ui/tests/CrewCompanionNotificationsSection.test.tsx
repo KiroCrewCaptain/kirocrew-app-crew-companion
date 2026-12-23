@@ -35,7 +35,7 @@ function payload(over: Partial<NotificationsPayload> = {}): NotificationsPayload
       prompted: false,
     },
     source: { dock: 'ok', db: 'off' },
-    config: { pollSec: 5, retentionMax: 200, retentionHours: 72, showContent: false },
+    config: { watch: true, pollSec: 5, retentionMax: 200, retentionHours: 72, showContent: false },
     apps: [{ app: 'Mail', count: 3, plus: false, seen: 0, interest: false, lastChange: 1_800_000_000 }],
     history: [],
     ...over,
@@ -79,6 +79,18 @@ describe('NotificationsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open Settings' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith(OPEN_SETTINGS_PATH, { kind: 'accessibility' }))
     expect(screen.queryByRole('link', { name: 'Open Settings' })).toBeNull()
+  })
+
+  it('shows only the switch while watching is off, and turns it on', async () => {
+    apiGet.mockResolvedValue(payload({ config: { ...payload().config, watch: false } }))
+    render(<NotificationsSection />)
+    const toggle = await screen.findByRole('switch', { name: 'Watch Mac notifications' })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getAllByRole('switch')).toHaveLength(1)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Clear history' })).toBeNull()
+    fireEvent.click(toggle)
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith(NOTIFICATIONS_CONFIG_PATH, { watch: true }))
   })
 
   it('asks for Full Disk Access only when content is on', async () => {

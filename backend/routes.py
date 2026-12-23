@@ -540,6 +540,8 @@ async def _handle_request_accessibility(request: web.Request, monitor: Notificat
         return _bad_request("a JSON object is required", "invalid_body")
     if (bad := _unknown_keys(body, set())) is not None:
         return bad
+    if not monitor.watching:  # asking loads the system libraries
+        return web.json_response({"error": "watching is off", "code": "watch_off"}, status=409)
     shown = await asyncio.to_thread(permissions.request_accessibility)
     return web.json_response({"ok": True, "shown": shown, "accessibility": permissions.accessibility_state()})
 

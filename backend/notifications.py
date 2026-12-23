@@ -2,8 +2,12 @@
 
 Standard library only.
 
-It polls two sources and keeps, per app, a count, a last-change time and an
-``interest`` flag the user sets:
+It does nothing until the user turns ``watch`` on: no source is read, no permission is
+checked and no system library is loaded. A native fault in ``dock_ax`` would end the
+gateway, so only a person's own choice starts it.
+
+While ``watch`` is on it polls two sources and keeps, per app, a count, a last-change
+time and an ``interest`` flag the user sets:
 
 - source A, the Dock badges (``dock_ax``, Accessibility permission);
 - source B, Notification Center's database (``notif_db``, Full Disk Access). B is OFF
@@ -20,7 +24,7 @@ app name and the count, never the content.
 Privacy: nothing here logs an app name, a count or any notification text. Errors are
 logged as their class name only. Nothing is sent anywhere. History lives in
 ``notifications/`` in the app's data directory (mode 0600), 200 entries / 72 h
-by default, and turning content off erases the stored content.
+by default, and turning content or ``watch`` off erases the stored content.
 """
 
 from __future__ import annotations
@@ -48,6 +52,7 @@ POLL_RANGE = (3, 60)
 RETENTION_MAX_RANGE = (20, 1000)
 RETENTION_HOURS_RANGE = (1, 168)
 DEFAULTS: dict[str, Any] = {
+    "watch": False,
     "pollSec": 5,
     "retentionMax": 200,
     "retentionHours": 72,
@@ -94,9 +99,9 @@ def validate_config(patch: Any) -> dict[str, Any]:
         "retentionHours": RETENTION_HOURS_RANGE,
     }
     for key, value in patch.items():
-        if key == "showContent":
+        if key in ("watch", "showContent"):
             if not isinstance(value, bool):
-                raise ConfigError("showContent must be a boolean", "invalid_config")
+                raise ConfigError(f"{key} must be a boolean", "invalid_config")
         elif not _in_range(value, ranges[key]):
             raise ConfigError(f"{key} is out of range", "invalid_config")
     return dict(patch)
@@ -165,6 +170,7 @@ class NotificationMonitor:
                 self._history = [h for h in hist if _history_ok(h)][-RETENTION_MAX_RANGE[1]:]
             last = raw.get("lastRecId")
             self._last_rec_id = last if isinstance(last, int) and not isinstance(last, bool) else None
+            self._settle_off_locked()
 
     def _save_locked(self) -> None:
         payload = {
@@ -203,6 +209,8 @@ class NotificationMonitor:
         """One pass over the sources. Blocking: call it from a thread."""
         if not self._loaded:
             self.load()
+        if not self.watching:
+            return
         perms = self.refresh_permissions()
         counts: dict[str, int] = {}
         plus: set[str] = set()
@@ -214,6 +222,8 @@ class NotificationMonitor:
         # source that answered, so a switch of source never reads as a drop or a rise.
         source = "dock" if dock == DOCK_OK else "db" if use_badges and db == DB_OK else None
         with self._lock:
+            if not self.watching:  # turned off during this pass
+                return
             self._status = {"dock": dock, "db": db}
             changed = content_changed
             if source is not None:
@@ -370,7 +380,12 @@ class NotificationMonitor:
             self._config, self._apps, self._history, self._last_rec_id = before
             raise
 
-    def _erase_content_locked(self) -> None:
+    def _settle_off_locked(self) -> None:
+        """Content needs ``watch``, and none is kept while it is off."""
+        if not self._config["watch"]:
+            self._config["showContent"] = False
+        if self._config["showContent"]:
+            return
         kept = [h for h in self._history if h.get("count") is not None]
         self._history = [{**h, "title": None, "body": None} for h in kept]
         self._last_rec_id = None
@@ -384,12 +399,19 @@ class NotificationMonitor:
 
     # ── what the routes use ─────────────────────────────────────────────────
 
+    @property
+    def watching(self) -> bool:
+        """Whether the user turned the monitor on."""
+        return bool(self._config["watch"])
+
     def panel_payload(self) -> dict[str, Any]:
-        """Everything the panel draws, for the owner. Re-checks the permissions first.
+        """Everything the panel draws, for the owner. Re-checks the permissions first,
+        but only while watching: the check loads the system libraries.
 
         ``title``/``body`` are included only while the user has content on.
         """
-        perms = self.refresh_permissions()
+        unread = {"accessibility": permissions.UNKNOWN, "fullDiskAccess": permissions.UNKNOWN}
+        perms = self.refresh_permissions() if self.watching else unread
         with self._lock:
             show = bool(self._config["showContent"])
             apps = sorted(self._apps.items(), key=lambda kv: -kv[1]["lastChange"])
@@ -428,21 +450,22 @@ class NotificationMonitor:
             self._save_or_restore_locked(before)
 
     def update_config(self, patch: dict[str, Any]) -> dict[str, Any]:
-        """Apply a validated patch. Turning content off erases stored content, and holds
-        in memory even when it could not be saved: the error is still raised."""
+        """Apply a validated patch. Turning content or ``watch`` off erases stored content,
+        and holds in memory even when it could not be saved: the error is still raised."""
         clean = validate_config(patch)
         with self._lock:
+            if clean.get("showContent") and not clean.get("watch", self._config["watch"]):
+                raise ConfigError("showContent needs watch", "watch_off")
             before = self._snapshot_locked()
             self._config.update(clean)
-            if not self._config["showContent"]:
-                self._erase_content_locked()
+            self._settle_off_locked()
             self._trim_locked()
             try:
                 self._save_or_restore_locked(before)
             except OSError:
-                if clean.get("showContent") is False:
-                    self._config["showContent"] = False
-                    self._erase_content_locked()
+                off = {key: False for key in ("watch", "showContent") if clean.get(key) is False}
+                self._config.update(off)
+                self._settle_off_locked()
                 raise
             return dict(self._config)
 

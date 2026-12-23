@@ -136,7 +136,7 @@ export interface NotificationsPayload {
     prompted: boolean
   }
   source: { dock: string; db: string }
-  config: { pollSec: number; retentionMax: number; retentionHours: number; showContent: boolean }
+  config: { watch: boolean; pollSec: number; retentionMax: number; retentionHours: number; showContent: boolean }
   apps: NotificationApp[]
   history: NotificationHistoryEntry[]
 }
