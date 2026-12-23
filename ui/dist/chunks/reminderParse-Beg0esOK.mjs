@@ -1599,6 +1599,7 @@ function findClock(lower) {
 		let hour = parseInt(m[2], 10);
 		const minute = m[3] ? parseInt(m[3], 10) : 0;
 		if (hour > 23 || minute > 59) continue;
+		if (meridiem && (hour < 1 || hour > 12)) continue;
 		if (meridiem === "pm" && hour < 12) hour += 12;
 		if (meridiem === "am" && hour === 12) hour = 0;
 		return {
@@ -1612,6 +1613,14 @@ function findClock(lower) {
 		};
 	}
 	return null;
+}
+/** "13pm" or "0am": a time was typed but it is not one, so it must not pass as no time. */
+function hasOutOfRangeMeridiem(lower) {
+	for (const m of lower.matchAll(/\b(\d{1,2})(?::\d{2})?\s*(?:am|pm)\b/g)) {
+		const hour = parseInt(m[1], 10);
+		if (hour < 1 || hour > 12) return true;
+	}
+	return false;
 }
 function findTomorrow(lower) {
 	const m = lower.match(/\b(tomorrow|tmr|tomorow)\b/);
@@ -1685,6 +1694,12 @@ function parseReminder(input, now, fallbackText = "Reminder") {
 	if (dayPart) spans.push(dayPart.span);
 	if (tomorrowSpan) spans.push(tomorrowSpan);
 	const text = cleanText(original, spans) || fallbackText;
+	if (!findClock(masked.join("")) && hasOutOfRangeMeridiem(masked.join(""))) return {
+		text,
+		fireAt: null,
+		recurrence: null,
+		needsSchedule: true
+	};
 	if (!interval && !delay && !clock && tomorrowSpan) {
 		const d = atClock(now, DEFAULT_HOUR, 0);
 		d.setDate(d.getDate() + 1);
