@@ -12,6 +12,7 @@ Written with ``unittest`` so it also runs with the standard library alone
 from __future__ import annotations
 
 import json
+import os
 import plistlib
 import sqlite3
 import sys
@@ -659,6 +660,71 @@ class TestAFailedSaveIsNotSuccess(MonitorCase):
         stored = json.loads((self.dir / notifications.FILE_NAME).read_text())
         self.assertIs(stored["config"]["showContent"], False)
         self.assertNotIn("Secret", json.dumps(stored))
+
+    def keep_content(self) -> None:
+        """Content on, with one stored text in the file."""
+        self.monitor.update_config({"watch": True, "showContent": True})
+        self.monitor._history.append(
+            {"app": "x", "count": None, "at": self.clock.t, "title": "Secret", "body": "Text"}
+        )
+        self.monitor._save_locked()
+
+    def assert_off_after_a_restart(self, key: str) -> None:
+        again = self.make()
+        again.load()
+        self.assertIs(again._config[key], False)
+        self.assertIs(again._config["showContent"], False)
+        self.assertNotIn("Secret", json.dumps(again._history))
+        for path in (self.dir / notifications.FILE_NAME).parent.iterdir():
+            self.assertNotIn("Secret", path.read_text(encoding="utf-8"))
+
+    def test_an_unsaved_switch_off_survives_a_restart_with_no_later_save(self) -> None:
+        for key in ("showContent", "watch"):
+            with self.subTest(key=key):
+                self.keep_content()
+                with disk_full(), self.assertRaises(OSError):
+                    self.monitor.update_config({key: False})
+                self.assert_off_after_a_restart(key)
+
+    def test_an_unsaved_switch_off_is_saved_once_the_disk_heals(self) -> None:
+        """The old file could not be deleted either, and no count changes afterwards."""
+        self.monitor.set_interest("Mail", True)
+        for key in ("showContent", "watch"):
+            with self.subTest(key=key):
+                self.keep_content()
+                stuck = mock.patch.object(notifications.os, "unlink", side_effect=OSError(30, "read-only"))
+                with disk_full(), stuck, self.assertRaises(OSError):
+                    self.monitor.update_config({key: False})
+                self.assertIn("Secret", (self.dir / notifications.FILE_NAME).read_text(encoding="utf-8"))
+                self.monitor.poll_once()
+                self.assert_off_after_a_restart(key)
+                # The full state is back in the file, not the switch alone.
+                stored = json.loads((self.dir / notifications.FILE_NAME).read_text(encoding="utf-8"))
+                self.assertIs(stored["apps"]["Mail"]["interest"], True)
+
+    def test_leftover_temp_files_are_removed_at_load_and_when_switching_off(self) -> None:
+        leftover = (self.dir / notifications.FILE_NAME).parent / ".notifications-abc.tmp"
+        leftover.write_text("Secret", encoding="utf-8")
+        self.make().load()
+        self.assertFalse(leftover.exists())
+        for key in ("showContent", "watch"):
+            self.monitor.update_config({"watch": True, "showContent": True})
+            leftover.write_text("Secret", encoding="utf-8")
+            self.monitor.update_config({key: False})
+            self.assertFalse(leftover.exists(), key)
+
+    @unittest.skipIf(sys.platform == "win32", "a link needs a privilege on Windows")
+    def test_deleting_the_old_file_never_follows_a_link(self) -> None:
+        self.keep_content()
+        path = self.dir / notifications.FILE_NAME
+        target = self.dir / "someone-elses-file"
+        target.write_text("keep", encoding="utf-8")
+        path.unlink()
+        os.symlink(target, path)
+        with disk_full(), self.assertRaises(OSError):
+            self.monitor.update_config({"watch": False})
+        self.assertFalse(path.is_symlink())
+        self.assertEqual(target.read_text(encoding="utf-8"), "keep")
 
     def test_the_background_poll_goes_on_when_it_cannot_save(self) -> None:
         self.dock = [("Mail", "4")]

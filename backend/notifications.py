@@ -141,6 +141,10 @@ class NotificationMonitor:
         self._perms = {"accessibility": permissions.UNKNOWN, "fullDiskAccess": permissions.UNKNOWN}
         self._task: asyncio.Task[None] | None = None
         self._loaded = False
+        #: Memory is ahead of the file: the next tick of the poll loop saves the full state,
+        #: whether or not a count changed. The loop also ticks while ``watch`` is off, where
+        #: this is all it does. Off macOS there is no loop, so there the next write saves it.
+        self._save_owed = False
 
     # ── persistence ─────────────────────────────────────────────────────────
 
@@ -148,6 +152,7 @@ class NotificationMonitor:
         """Read the file; a missing or unreadable one starts empty."""
         with self._lock:
             self._loaded = True
+            self._remove_leftovers_locked()
             try:
                 raw = json.loads(self._path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
@@ -187,11 +192,30 @@ class NotificationMonitor:
             os.chmod(tmp, 0o600)
             os.replace(tmp, self._path)
         except OSError:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
+            _unlink_quietly(tmp)
             raise
+        self._save_owed = False
+        if not self._config["showContent"]:
+            self._remove_leftovers_locked()
+
+    def _remove_leftovers_locked(self) -> None:
+        """Delete temp files an interrupted save left: they can hold notification text."""
+        if self._path.parent.is_symlink():
+            return
+        try:
+            leftovers = list(self._path.parent.glob(".notifications-*.tmp"))
+        except OSError:
+            return
+        for path in leftovers:
+            _unlink_quietly(path)
+
+    def _discard_file_locked(self) -> None:
+        """Delete the file a switch-off could not replace, so a restart cannot undo it: no
+        file means the defaults, and both switches are off there. The interest marks and
+        counts go with it until the owed save. A link is removed, never followed."""
+        if not self._path.parent.is_symlink():
+            _unlink_quietly(self._path)
+        self._remove_leftovers_locked()
 
     # ── the poll ────────────────────────────────────────────────────────────
 
@@ -209,6 +233,9 @@ class NotificationMonitor:
         """One pass over the sources. Blocking: call it from a thread."""
         if not self._loaded:
             self.load()
+        with self._lock:
+            if self._save_owed:
+                self._try_save_locked()
         if not self.watching:
             return
         perms = self.refresh_permissions()
@@ -391,10 +418,11 @@ class NotificationMonitor:
         self._last_rec_id = None
 
     def _try_save_locked(self) -> None:
-        """The background poll's save: a failure is logged and the next change retries."""
+        """The background save: a failure is logged and stays owed."""
         try:
             self._save_locked()
         except OSError as exc:
+            self._save_owed = True
             logger.warning("crew-companion: notifications not saved (%s)", type(exc).__name__)
 
     # ── what the routes use ─────────────────────────────────────────────────
@@ -451,7 +479,8 @@ class NotificationMonitor:
 
     def update_config(self, patch: dict[str, Any]) -> dict[str, Any]:
         """Apply a validated patch. Turning content or ``watch`` off erases stored content,
-        and holds in memory even when it could not be saved: the error is still raised."""
+        and holds even when it could not be saved: the old file is deleted instead, the
+        save stays owed and the error is still raised."""
         clean = validate_config(patch)
         with self._lock:
             if clean.get("showContent") and not clean.get("watch", self._config["watch"]):
@@ -464,8 +493,11 @@ class NotificationMonitor:
                 self._save_or_restore_locked(before)
             except OSError:
                 off = {key: False for key in ("watch", "showContent") if clean.get(key) is False}
-                self._config.update(off)
-                self._settle_off_locked()
+                if off:
+                    self._config.update(off)
+                    self._settle_off_locked()
+                    self._save_owed = True
+                    self._discard_file_locked()
                 raise
             return dict(self._config)
 
@@ -495,6 +527,13 @@ class NotificationMonitor:
             except Exception as exc:  # noqa: BLE001 — the loop must outlive one bad pass
                 logger.warning("crew-companion: notifications poll failed (%s)", type(exc).__name__)
             await asyncio.sleep(self._config["pollSec"])
+
+
+def _unlink_quietly(path: str | Path) -> None:
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
 
 
 def _app_from_dict(rec: dict[str, Any]) -> dict[str, Any]:
