@@ -610,6 +610,32 @@ class TestReviewFixes(MonitorCase):
         stored = json.loads((self.dir / notifications.FILE_NAME).read_text())
         self.assertNotIn("Secret", json.dumps(stored))
 
+    def test_a1_content_turned_off_during_the_first_read_leaves_no_mark(self) -> None:
+        blob = plist_blob("Secret", "Text")
+        build_db(self.dir / "db", [(1, 1, 5.0, blob)])
+        self.fda = permissions.GRANTED
+        self.monitor.update_config({"showContent": True})
+        real = notif_db.max_record_id
+
+        def read_then_user_turns_content_off(conn: sqlite3.Connection) -> int:
+            newest = real(conn)
+            self.monitor.update_config({"showContent": False})
+            return newest
+
+        notif_db.max_record_id = read_then_user_turns_content_off  # type: ignore[assignment]
+        self.addCleanup(setattr, notif_db, "max_record_id", real)
+        self.poll()
+        notif_db.max_record_id = real  # type: ignore[assignment]
+        conn = sqlite3.connect(self.dir / "db")
+        conn.execute("INSERT INTO record (rec_id, app_id, data, delivered_date) VALUES (2, 1, ?, 9.0)", (blob,))
+        conn.commit()
+        conn.close()
+        self.monitor.update_config({"showContent": True})
+        self.poll()  # a first read again: only sets the mark
+        self.poll()
+        self.assertEqual(self.monitor._last_rec_id, 2)
+        self.assertEqual(self.monitor._history, [])
+
     def test_a2_switching_source_does_not_fake_drops_rises_or_alerts(self) -> None:
         build_db(self.dir / "db")  # com.apple.mail badge 4
         self.dock = [("Mail", "3")]

@@ -277,8 +277,13 @@ class NotificationMonitor:
             last = self._last_rec_id
         if last is None:
             # First read: start from now, never back-fill what was already delivered.
+            newest = notif_db.max_record_id(conn)
             with self._lock:
-                self._last_rec_id = notif_db.max_record_id(conn)
+                # Turned off during the read: keep the cleared mark, or turning it on
+                # later would read in what arrived while it was off.
+                if not self._config["showContent"]:
+                    return False
+                self._last_rec_id = newest
             return True
         records, _skipped = notif_db.read_new_records(conn, last, with_content=True)
         with self._lock:
