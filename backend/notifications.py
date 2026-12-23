@@ -378,8 +378,6 @@ class NotificationMonitor:
             app["lastChange"] = now
             if new == 0:
                 self._drop_lines(name)
-            if new < app["seen"]:
-                app["seen"] = new
             self._history.append({"app": name, "count": new, "at": now, "title": None, "body": None})
             if app["interest"] and new > old and now - app["lastAlert"] >= ALERT_GAP_SECONDS:
                 app["lastAlert"] = now
@@ -476,15 +474,10 @@ class NotificationMonitor:
             self._save_or_restore_locked(before)
             return True
 
-    def clear(self, what: str) -> None:
-        """``history`` empties the history; ``read`` marks every current count as seen."""
+    def clear_history(self) -> None:
         with self._lock:
             before = self._snapshot_locked()
-            if what == "history":
-                self._history = []
-            elif what == "read":
-                for rec in self._apps.values():
-                    rec["seen"] = rec["count"]
+            self._history = []
             self._save_or_restore_locked(before)
 
     def update_config(self, patch: dict[str, Any]) -> dict[str, Any]:
@@ -561,12 +554,10 @@ def _app_from_dict(rec: dict[str, Any]) -> dict[str, Any]:
         return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
 
     count = rec.get("count")
-    seen = rec.get("seen")
     return {
         "src": rec.get("src") if rec.get("src") in ("dock", "db") else "dock",
         "plus": rec.get("plus") is True,
         "count": count if isinstance(count, int) and not isinstance(count, bool) else 0,
-        "seen": seen if isinstance(seen, int) and not isinstance(seen, bool) else 0,
         "interest": rec.get("interest") is True,
         "lastChange": num("lastChange"),
         "lastAlert": num("lastAlert"),
@@ -582,7 +573,6 @@ def _app_view(name: str, rec: dict[str, Any]) -> dict[str, Any]:
         "app": name,
         "count": rec["count"],
         "plus": rec["plus"],
-        "seen": rec["seen"],
         "interest": rec["interest"],
         "lastChange": rec["lastChange"],
     }

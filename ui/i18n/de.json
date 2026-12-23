@@ -215,7 +215,6 @@
         "fda_missing": "Um den Inhalt von Mitteilungen zu zeigen, braucht KiroCrew den Festplattenvollzugriff.",
         "grant_access": "Zugriff erlauben",
         "history": "Letzte Mitteilungen",
-        "mark_read": "Als gelesen markieren",
         "open_settings": "Einstellungen öffnen",
         "permission_owner_note": "macOS erteilt diese Berechtigung KiroCrew, nicht Crew Companion.",
         "permissions_row": "Bedienungshilfen: {{ax}} · Festplattenvollzugriff: {{fda}}",

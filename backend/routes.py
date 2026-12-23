@@ -446,7 +446,6 @@ async def _handle_petdex_fetch(request: web.Request) -> web.StreamResponse:
 # ── notifications panel ─────────────────────────────────────────
 
 _MAX_APP_NAME = 80
-_CLEAR_TARGETS = ("history", "read")
 
 
 def _with_monitor(handler: Callable[[web.Request, NotificationMonitor], Awaitable[web.StreamResponse]]) -> Handler:
@@ -507,10 +506,9 @@ async def _handle_notifications_clear(request: web.Request, monitor: Notificatio
         return _bad_request("a JSON object is required", "invalid_body")
     if (bad := _unknown_keys(body, {"what"})) is not None:
         return bad
-    what = body.get("what")
-    if what not in _CLEAR_TARGETS:
-        return _bad_request("what must be history or read", "invalid_target")
-    await asyncio.to_thread(monitor.clear, what)
+    if body.get("what") != "history":
+        return _bad_request("what must be history", "invalid_target")
+    await asyncio.to_thread(monitor.clear_history)
     return web.json_response({"ok": True})
 
 

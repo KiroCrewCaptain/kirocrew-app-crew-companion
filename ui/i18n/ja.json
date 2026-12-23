@@ -212,7 +212,6 @@
         "fda_missing": "通知の内容を表示するには、KiroCrewにフルディスクアクセスが必要です。",
         "grant_access": "アクセスを許可",
         "history": "最近の通知",
-        "mark_read": "既読にする",
         "open_settings": "設定を開く",
         "permission_owner_note": "macOSはこの権限をCrew CompanionではなくKiroCrewに与えます。",
         "permissions_row": "アクセシビリティ: {{ax}} · フルディスクアクセス: {{fda}}",

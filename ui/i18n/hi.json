@@ -215,7 +215,6 @@
         "fda_missing": "सूचनाओं का टेक्स्ट दिखाने के लिए KiroCrew को फ़ुल डिस्क ऐक्सेस चाहिए।",
         "grant_access": "अनुमति दो",
         "history": "हाल की सूचनाएँ",
-        "mark_read": "पढ़ा हुआ मानो",
         "open_settings": "सेटिंग्स खोलो",
         "permission_owner_note": "macOS यह अनुमति KiroCrew को देता है, Crew Companion को नहीं।",
         "permissions_row": "सुलभता: {{ax}} · फ़ुल डिस्क ऐक्सेस: {{fda}}",

@@ -567,12 +567,10 @@ class TestRetentionAndPersistence(MonitorCase):
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertEqual(json.loads(path.read_text())["apps"]["Mail"]["count"], 3)
 
-    def test_clear_history_and_mark_read(self) -> None:
+    def test_clear_history(self) -> None:
         self.dock = [("Mail", "3")]
         self.poll()
-        self.monitor.clear("read")
-        self.assertEqual(self.apps()["Mail"]["seen"], 3)
-        self.monitor.clear("history")
+        self.monitor.clear_history()
         self.assertEqual(self.monitor.panel_payload()["history"], [])
 
     def test_a_damaged_file_starts_empty(self) -> None:
@@ -673,8 +671,7 @@ class TestAFailedSaveIsNotSuccess(MonitorCase):
         before = self.monitor.panel_payload()
         writes = [
             lambda: self.monitor.set_interest("Mail", True),
-            lambda: self.monitor.clear("history"),
-            lambda: self.monitor.clear("read"),
+            self.monitor.clear_history,
             lambda: self.monitor.update_config({"pollSec": 30}),
             lambda: self.monitor.update_config({"showContent": True}),
         ]

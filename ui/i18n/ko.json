@@ -212,7 +212,6 @@
         "fda_missing": "알림 내용을 표시하려면 KiroCrew에 전체 디스크 접근 권한이 필요합니다.",
         "grant_access": "접근 허용",
         "history": "최근 알림",
-        "mark_read": "읽음으로 표시",
         "open_settings": "설정 열기",
         "permission_owner_note": "macOS는 이 권한을 Crew Companion이 아니라 KiroCrew에 부여합니다.",
         "permissions_row": "손쉬운 사용: {{ax}} · 전체 디스크 접근 권한: {{fda}}",

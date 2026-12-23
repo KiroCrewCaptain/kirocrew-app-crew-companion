@@ -173,11 +173,12 @@ class TestClosedSchemas(RouteCase):
         for body, code in [
             ({}, "invalid_target"),
             ({"what": "everything"}, "invalid_target"),
+            ({"what": "read"}, "invalid_target"),
             ({"what": "history", "x": 1}, "unknown_keys"),
         ]:
             status, answer = await self.post("/notifications/clear", body)
             self.assertEqual((status, answer["code"]), (400, code), repr(body))
-        status, _ = await self.post("/notifications/clear", {"what": "read"})
+        status, _ = await self.post("/notifications/clear", {"what": "history"})
         self.assertEqual(status, 200)
 
     async def test_config_rejects_unknown_keys_and_out_of_range_values(self) -> None:

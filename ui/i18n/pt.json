@@ -218,7 +218,6 @@
         "fda_missing": "Para mostrar o conteúdo das notificações, o KiroCrew precisa de Acesso Total ao Disco.",
         "grant_access": "Permitir acesso",
         "history": "Notificações recentes",
-        "mark_read": "Marcar como lidas",
         "open_settings": "Abrir Ajustes",
         "permission_owner_note": "O macOS dá esta permissão ao KiroCrew, não ao Crew Companion.",
         "permissions_row": "Acessibilidade: {{ax}} · Acesso Total ao Disco: {{fda}}",

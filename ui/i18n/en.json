@@ -216,7 +216,6 @@
         "fda_missing": "To show the content of notifications, KiroCrew needs Full Disk Access.",
         "grant_access": "Grant access",
         "history": "Recent notifications",
-        "mark_read": "Mark as read",
         "open_settings": "Open Settings",
         "permission_owner_note": "macOS gives this permission to KiroCrew, not to Crew Companion.",
         "permissions_row": "Accessibility: {{ax}} · Full Disk Access: {{fda}}",

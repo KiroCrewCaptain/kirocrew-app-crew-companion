@@ -221,7 +221,6 @@
         "fda_missing": "Чтобы показывать содержимое уведомлений, KiroCrew нужен полный доступ к диску.",
         "grant_access": "Разрешить доступ",
         "history": "Недавние уведомления",
-        "mark_read": "Отметить как прочитанные",
         "open_settings": "Открыть настройки",
         "permission_owner_note": "macOS даёт это разрешение KiroCrew, а не Crew Companion.",
         "permissions_row": "Универсальный доступ: {{ax}} · Полный доступ к диску: {{fda}}",

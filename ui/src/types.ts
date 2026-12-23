@@ -115,7 +115,6 @@ export interface NotificationApp {
   count: number
   /** The Dock showed "N+": at least `count`. */
   plus: boolean
-  seen: number
   interest: boolean
   /** Unix seconds of the last count change. */
   lastChange: number

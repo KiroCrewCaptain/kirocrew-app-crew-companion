@@ -215,7 +215,6 @@
         "fda_missing": "নোটিফিকেশনের লেখা দেখাতে KiroCrew-এর Full Disk Access দরকার।",
         "grant_access": "অনুমতি দাও",
         "history": "সাম্প্রতিক নোটিফিকেশন",
-        "mark_read": "পড়া হয়েছে বলে চিহ্নিত করো",
         "open_settings": "সেটিংস খোলো",
         "permission_owner_note": "macOS এই অনুমতি KiroCrew-কে দেয়, Crew Companion-কে নয়।",
         "permissions_row": "Accessibility: {{ax}} · Full Disk Access: {{fda}}",

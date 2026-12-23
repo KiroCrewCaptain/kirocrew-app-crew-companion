@@ -198,14 +198,6 @@ export default function NotificationsSection() {
           type="button"
           className="cc-btn"
           disabled={busy}
-          onClick={() => { void act(() => apiPost(NOTIFICATIONS_CLEAR_PATH, { what: 'read' })) }}
-        >
-          {i18nT('apps.crewCompanion.notifications.mark_read')}
-        </button>
-        <button
-          type="button"
-          className="cc-btn"
-          disabled={busy}
           onClick={() => { void act(() => apiPost(NOTIFICATIONS_CLEAR_PATH, { what: 'history' })) }}
         >
           {i18nT('apps.crewCompanion.notifications.clear')}

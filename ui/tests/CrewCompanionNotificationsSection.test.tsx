@@ -36,7 +36,7 @@ function payload(over: Partial<NotificationsPayload> = {}): NotificationsPayload
     },
     source: { dock: 'ok', db: 'off' },
     config: { watch: true, pollSec: 5, retentionMax: 200, retentionHours: 72, showContent: false },
-    apps: [{ app: 'Mail', count: 3, plus: false, seen: 0, interest: false, lastChange: 1_800_000_000 }],
+    apps: [{ app: 'Mail', count: 3, plus: false, interest: false, lastChange: 1_800_000_000 }],
     history: [],
     ...over,
   }
@@ -109,13 +109,11 @@ describe('NotificationsSection', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith(OPEN_SETTINGS_PATH, { kind: 'full_disk' }))
   })
 
-  it('posts the content opt-in, mark-read and clear with closed bodies', async () => {
+  it('posts the content opt-in and clear with closed bodies', async () => {
     apiGet.mockResolvedValue(payload())
     render(<NotificationsSection />)
     fireEvent.click(await screen.findByRole('switch', { name: 'Show content' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith(NOTIFICATIONS_CONFIG_PATH, { showContent: true }))
-    fireEvent.click(screen.getByRole('button', { name: 'Mark as read' }))
-    await waitFor(() => expect(apiPost).toHaveBeenCalledWith(NOTIFICATIONS_CLEAR_PATH, { what: 'read' }))
     fireEvent.click(screen.getByRole('button', { name: 'Clear history' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith(NOTIFICATIONS_CLEAR_PATH, { what: 'history' }))
   })
@@ -148,7 +146,7 @@ describe('NotificationsSection', () => {
     const hostile = '<img src=x onerror=alert(1)>'
     apiGet.mockResolvedValue(
       payload({
-        apps: [{ app: hostile, count: 1, plus: false, seen: 0, interest: false, lastChange: 1 }],
+        apps: [{ app: hostile, count: 1, plus: false, interest: false, lastChange: 1 }],
         history: [{ app: hostile, count: null, at: 1, title: hostile, body: hostile }],
         config: { ...payload().config, showContent: true },
       }),
@@ -182,7 +180,7 @@ describe('NotificationsSection', () => {
 describe('the "99+" badge', () => {
   it('shows the plus next to the count', async () => {
     apiGet.mockResolvedValue(
-      payload({ apps: [{ app: 'Mail', count: 99, plus: true, seen: 0, interest: false, lastChange: 1 }] }),
+      payload({ apps: [{ app: 'Mail', count: 99, plus: true, interest: false, lastChange: 1 }] }),
     )
     render(<NotificationsSection />)
     expect(await screen.findByText(/99\+ pending/)).toBeInTheDocument()

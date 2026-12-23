@@ -212,7 +212,6 @@
         "fda_missing": "要显示通知内容，KiroCrew 需要“完全磁盘访问权限”。",
         "grant_access": "授予权限",
         "history": "最近的通知",
-        "mark_read": "标为已读",
         "open_settings": "打开设置",
         "permission_owner_note": "macOS 把这项权限授予 KiroCrew，而不是 Crew Companion。",
         "permissions_row": "辅助功能：{{ax}} · 完全磁盘访问权限：{{fda}}",
