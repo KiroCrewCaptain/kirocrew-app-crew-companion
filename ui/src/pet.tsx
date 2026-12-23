@@ -46,6 +46,7 @@ import { useEdgeHide } from './useEdgeHide'
 import { useWalking } from './useWalking'
 import { useIdleFidget } from './useIdleFidget'
 import { effectiveAccessory, msUntilNextMidnight } from './seasonalAccessory'
+import { useRoaming, roamSettingsFromConfig } from './useRoaming'
 import { normaliseCustomRandomNames, useRandomClips } from './useRandomClips'
 import { activeAnimFor, CELEBRATE_MS, CELEBRATE_PROP_HOLD_MS, type PetAnim } from './petAnim'
 
@@ -1083,9 +1084,10 @@ export function Companion() {
 
 
   // ── Local aliveness ─────────────────────────────────────────────────────
-  // The companion stays at its home spot and only does small nearby fidgets (a
-  // little hop out and straight back) or brief mood flickers — it never roams the
-  // screen (see useIdleFidget). A hop animates `pos` within the overlay via
+  // By default the companion stays at its home spot and only does small nearby
+  // fidgets (a little hop out and straight back) or brief mood flickers (see
+  // useIdleFidget); it crosses the screen only while the user has roaming on (see
+  // useRoaming). A walk or hop animates `pos` within the overlay via
   // useWalking rather than moving a window; when a hop ENDS back near an edge, this
   // decides whether the companion has come to rest against it and should dock. That
   // end-of-walk edge check is inlined here exactly as the desktop app's PetWidget
@@ -1107,7 +1109,7 @@ export function Companion() {
     if (isActiveRef.current) petBridge.savePosition?.(finalPos.x, finalPos.y)
   }, [setHideEdge, setIsPeeking])
 
-  const { isWalking, walkDir, walkTilt, cancelWalk, walkPath } =
+  const { isWalking, walkDir, walkTilt, cancelWalk, walkPath, walkTo } =
     useWalking(pos, setPos, handleWalkEnd, setIsPeeking, setHideEdge)
 
   /**
@@ -1121,9 +1123,10 @@ export function Companion() {
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   // Only the active overlay owns the avatar; an inactive view must stay still, or
   // its idle hop would call savePosition and clobber the active display's position.
-  const settled =
-    isActive && posReady && !dragging.current && !isWalking && !isPeeking &&
+  const free =
+    isActive && posReady && !dragging.current && !isWalking &&
     menuAt === null && !reducedMotion
+  const settled = free && !isPeeking
 
   // Built-in ghost: small in-place hop / brief mood flicker.
   /*
@@ -1198,6 +1201,26 @@ export function Companion() {
     walkPath,
     showIdle: showIdleClip,
     playClip: playExtraClip,
+  })
+
+  // Autonomous roaming (off by default; see useRoaming.ts). It may start docked, the
+  // default position: walkTo undocks first.
+  const roamQuiet = () =>
+    isActiveRef.current && !dragging.current && menuAt === null && bubble === null &&
+    !panelOpen && !galleryOpenRef.current
+  useRoaming({
+    isWalking,
+    readSettings: async () => roamSettingsFromConfig(await petBridge.getCrewCompanionConfig?.()),
+    canStart: () => free && roamQuiet(),
+    keepGoing: roamQuiet,
+    getPos: () => pos,
+    walkTo,
+    cancelWalk,
+    setMood,
+    playFidget,
+    setCelebrateProp,
+    getIsDefaultPack: () => isDefaultPack,
+    getSavedProp: () => savedProp,
   })
 
   // Report the companion's and bubble's hitboxes to the main process; it polls the

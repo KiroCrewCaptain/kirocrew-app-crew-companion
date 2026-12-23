@@ -1,6 +1,7 @@
-import { C as appFetch, E as i18nT, _ as PRESENCE_PATH, m as PENDING_PATH } from "./constants-BZ6BWkz3.mjs";
-import { n as IDLE_FIDGET_ANIMS, r as activeAnimFor, t as PetAvatar } from "./PetAvatar-D6LPuwKC.mjs";
-import { C as randomCelebrateProp, a as petBridge, i as hasCompanionBridge, n as useDocumentImeLatch, s as injectCss, t as WindowRoot } from "./WindowRoot-s6S1Zoqx.mjs";
+import { C as appFetch, E as i18nT, _ as PRESENCE_PATH, m as PENDING_PATH } from "./constants-D631HWZL.mjs";
+import { n as IDLE_FIDGET_ANIMS, r as activeAnimFor, t as PetAvatar } from "./PetAvatar-BRW4Judk.mjs";
+import { C as randomCelebrateProp, a as petBridge, i as hasCompanionBridge, n as useDocumentImeLatch, s as injectCss, t as WindowRoot } from "./WindowRoot-rZLJRMM4.mjs";
+import { a as walkDurationMs, i as walkDirFor, n as roamSettingsFromConfig, o as walkTiltFor, r as useRoaming } from "./useRoaming-B6hdpUZG.mjs";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, X } from "lucide-react";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
@@ -1832,26 +1833,6 @@ function useEdgeHide() {
 		isPeekingRef
 	};
 }
-// src/walkMath.ts
-/** Which way the art faces for a leg from `fromX` to `toX` (−1 = left, 1 = right). */
-function walkDirFor(fromX, toX) {
-	return toX < fromX ? -1 : 1;
-}
-/**
-* Body tilt in degrees for a walk leg, clamped to ±6. Only diagonal legs tilt; a
-* straight horizontal or vertical leg stays upright — the desktop app treats the
-* 30–60° and 120–150° bands as diagonal.
-*/
-function walkTiltFor(fromX, fromY, toX, toY) {
-	const angle = Math.atan2(toY - fromY, toX - fromX) * (180 / Math.PI);
-	const absDeg = Math.abs(angle);
-	return absDeg > 30 && absDeg < 60 || absDeg > 120 && absDeg < 150 ? Math.max(-6, Math.min(6, angle * .07)) : 0;
-}
-/** Walk duration in ms: 6ms per pixel of travel, never below 800ms. */
-function walkDurationMs(fromX, fromY, toX, toY) {
-	const dist = Math.hypot(toX - fromX, toY - fromY);
-	return Math.max(800, dist * 6);
-}
 // src/useWalking.ts
 /**
 * useWalking — the companion's walk animation, ported from the desktop app and
@@ -2805,7 +2786,7 @@ function Companion() {
 			pollNowRef.current?.();
 		}
 	}, [isOwner]);
-	const { isWalking, walkDir, walkTilt, cancelWalk, walkPath } = useWalking(pos, setPos, useCallback((finalPos) => {
+	const { isWalking, walkDir, walkTilt, cancelWalk, walkPath, walkTo } = useWalking(pos, setPos, useCallback((finalPos) => {
 		const edgeThreshold = 40;
 		const atLeft = finalPos.x <= edgeThreshold;
 		const atRight = finalPos.x >= window.innerWidth - PET_PX - edgeThreshold;
@@ -2826,7 +2807,8 @@ function Companion() {
 	* the desktop app gated useIdleFidget, plus the reduced-motion honour.
 	*/
 	const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-	const settled = isActive && posReady && !dragging.current && !isWalking && !isPeeking && menuAt === null && !reducedMotion;
+	const free = isActive && posReady && !dragging.current && !isWalking && menuAt === null && !reducedMotion;
+	const settled = free && !isPeeking;
 	const [idleAnim, setIdleAnim] = useState(null);
 	const idleAnimTimer = useRef(null);
 	const playFidget = useCallback((anim, holdMs) => {
@@ -2870,6 +2852,21 @@ function Companion() {
 		walkPath,
 		showIdle: showIdleClip,
 		playClip: playExtraClip
+	});
+	const roamQuiet = () => isActiveRef.current && !dragging.current && menuAt === null && bubble === null && !panelOpen && !galleryOpenRef.current;
+	useRoaming({
+		isWalking,
+		readSettings: async () => roamSettingsFromConfig(await petBridge.getCrewCompanionConfig?.()),
+		canStart: () => free && roamQuiet(),
+		keepGoing: roamQuiet,
+		getPos: () => pos,
+		walkTo,
+		cancelWalk,
+		setMood,
+		playFidget,
+		setCelebrateProp,
+		getIsDefaultPack: () => isDefaultPack,
+		getSavedProp: () => savedProp
 	});
 	useMouseForward({
 		pos,

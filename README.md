@@ -123,6 +123,10 @@ screens it moves to the screen you drag it to. Click it once to see its panel.
    **Edit** and **Change schedule**; **×** removes it.
 6. In December the default ghost wears a **Santa hat** unless you picked a prop
    yourself; it comes off on 1 January. You can also pick it in the gallery.
+7. To let the companion stroll around the screen now and then, switch on
+   **Wander on its own** in **Settings** and set **Wander every (seconds)**
+   (10 to 3600, 120 by default). It is off by default, waits while a bubble,
+   panel, menu or the gallery is open, and slows down at night.
 
 ## Settings & data
 

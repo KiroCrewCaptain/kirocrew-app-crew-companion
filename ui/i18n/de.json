@@ -288,6 +288,9 @@
         "how_often": "Wie oft",
         "offline_hint": "Öffne die Desktop-App, um das zu ändern.",
         "preset_aria": "Erinnere mich alle {{mins}} Minuten",
+        "roam": "Von allein herumspazieren",
+        "roam_every": "Spaziergang alle (Sekunden)",
+        "roam_hint": "Der Begleiter spaziert ab und zu über den Bildschirm und bleibt stehen, solange du mit ihm beschäftigt bist.",
         "session_done": "Sag mir Bescheid, wenn Sitzungen fertig sind",
         "session_done_hint": "Ein kurzer Hinweis, wenn eine Aufgabe fertig ist.",
         "title": "Einstellungen"

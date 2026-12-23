@@ -284,6 +284,9 @@
         "how_often": "빈도",
         "offline_hint": "데스크톱 앱을 열어 이 설정을 변경하세요.",
         "preset_aria": "{{mins}}분마다 알리기",
+        "roam": "혼자 돌아다니기",
+        "roam_every": "돌아다니는 간격(초)",
+        "roam_hint": "컴패니언이 가끔 화면을 돌아다니고, 사용 중일 때는 가만히 있습니다.",
         "session_done": "세션이 끝나면 알리기",
         "session_done_hint": "작업이 끝났을 때 보내는 짧은 알림.",
         "title": "설정"
