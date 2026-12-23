@@ -1,7 +1,7 @@
-import { A as setTransport, C as REMINDERS_PATH, D as STATS_PATH, M as i18nT, O as WINDOW_PATH, T as REQUEST_ACCESSIBILITY_PATH, _ as NOTIFICATIONS_PATH, f as DISABLE_PATH, g as NOTIFICATIONS_INTEREST_PATH, h as NOTIFICATIONS_CONFIG_PATH, j as currentLocale, k as appFetch, l as BREAK_PRESETS, m as NOTIFICATIONS_CLEAR_PATH, p as ENABLE_PATH, v as OPEN_SETTINGS_PATH, x as POLL_MS } from "./chunks/constants-CexppPI-.mjs";
+import { A as setTransport, C as REMINDERS_PATH, D as STATS_PATH, M as i18nT, O as WINDOW_PATH, T as REQUEST_ACCESSIBILITY_PATH, _ as NOTIFICATIONS_PATH, f as DISABLE_PATH, g as NOTIFICATIONS_INTEREST_PATH, h as NOTIFICATIONS_CONFIG_PATH, j as currentLocale, k as appFetch, l as BREAK_PRESETS, m as NOTIFICATIONS_CLEAR_PATH, p as ENABLE_PATH, v as OPEN_SETTINGS_PATH, x as POLL_MS } from "./chunks/constants-yChwXPwj.mjs";
 import { n as errorText, r as NumberField, t as Select } from "./chunks/Select-wfcWUwcu.mjs";
 import { t as ROAM_MAX_SEC } from "./chunks/useRoaming-B6hdpUZG.mjs";
-import { a as labelFor, c as sortedReminders, i as clampBreakMins, n as RadioChipGroup, o as localMidnight, r as radioChip, s as repeatLabel, t as parseReminder } from "./chunks/reminderParse-BjZScrYF.mjs";
+import { a as labelFor, c as sortedReminders, i as clampBreakMins, n as RadioChipGroup, o as localMidnight, r as radioChip, s as repeatLabel, t as parseReminder } from "./chunks/reminderParse-j2QdryYV.mjs";
 import { a as fmtWeekday } from "./chunks/format-B9AOzdKC.mjs";
 import { useAppApi, useImeGuard, useLanguageGeneration } from "@kirocrew/app-sdk";
 import * as React$1 from "react";
@@ -365,24 +365,25 @@ function errorCode(e) {
 function NotificationsSection() {
 	const [data, setData] = useState(null);
 	const [failed, setFailed] = useState(false);
-	/** The backend answers the owner only; anyone else gets no card and no more polling. */
-	const [notOwner, setNotOwner] = useState(false);
+	/** No card and no more polling for anyone but the owner, or off macOS. */
+	const [hidden, setHidden] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [saveError, setSaveError] = useState("");
 	const load = useCallback(async () => {
 		try {
 			const next = await apiGet(NOTIFICATIONS_PATH);
 			if (!next || !next.permissions || !Array.isArray(next.apps)) throw new Error("unexpected payload");
+			if (next.supported === false) setHidden(true);
 			setData(next);
 			setFailed(false);
 		} catch (e) {
-			if (errorCode(e) === "owner_only") setNotOwner(true);
+			if (errorCode(e) === "owner_only") setHidden(true);
 			setFailed(true);
 		}
 	}, []);
 	const permissionPending = data !== null && (data.permissions.accessibility === "missing" || data.config.showContent && data.permissions.fullDiskAccess === "missing");
 	useEffect(() => {
-		if (notOwner) return;
+		if (hidden) return;
 		load();
 		const t = setInterval(() => {
 			load();
@@ -391,7 +392,7 @@ function NotificationsSection() {
 	}, [
 		load,
 		permissionPending,
-		notOwner
+		hidden
 	]);
 	/** A write, then a fresh read. The read cannot show that a write was not saved, so that is said here. */
 	const act = useCallback(async (run) => {
@@ -405,7 +406,7 @@ function NotificationsSection() {
 		await load();
 		setBusy(false);
 	}, [load]);
-	if (notOwner) return null;
+	if (hidden) return null;
 	if (failed && data === null) return /* @__PURE__ */ jsx(Card, {
 		title: i18nT("apps.crewCompanion.notifications.title"),
 		icon: Bell,
@@ -519,29 +520,21 @@ function NotificationsSection() {
 					}));
 				}
 			}, a.app)),
-			/* @__PURE__ */ jsxs("div", {
+			/* @__PURE__ */ jsx("div", {
 				style: {
 					display: "flex",
 					gap: 8,
 					margin: "8px 0"
 				},
-				children: [/* @__PURE__ */ jsx("button", {
+				children: /* @__PURE__ */ jsx("button", {
 					type: "button",
 					className: "cc-btn",
-					disabled: busy,
-					onClick: () => {
-						act(() => apiPost(NOTIFICATIONS_CLEAR_PATH, { what: "read" }));
-					},
-					children: i18nT("apps.crewCompanion.notifications.mark_read")
-				}), /* @__PURE__ */ jsx("button", {
-					type: "button",
-					className: "cc-btn",
-					disabled: busy,
+					disabled: busy || data.history.length === 0,
 					onClick: () => {
 						act(() => apiPost(NOTIFICATIONS_CLEAR_PATH, { what: "history" }));
 					},
 					children: i18nT("apps.crewCompanion.notifications.clear")
-				})]
+				})
 			}),
 			/* @__PURE__ */ jsx(ToggleRow, {
 				label: i18nT("apps.crewCompanion.notifications.show_content"),

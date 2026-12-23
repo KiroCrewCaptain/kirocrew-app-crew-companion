@@ -1,4 +1,4 @@
-import { D as ghostEyeOffsetFor, E as POSED_ANIMS, O as ghostPoseForKey, S as HIDES_EYES, T as GHOST_EYE_MAP, a as petBridge, c as toDataUri, f as SpriteRenderer, l as applySvgColorMap, o as kiro_idle_default, p as LottieRenderer, s as injectCss, w as GhostEyeOverlay } from "./WindowRoot-DP0EI6YB.mjs";
+import { D as ghostEyeOffsetFor, E as POSED_ANIMS, O as ghostPoseForKey, S as HIDES_EYES, T as GHOST_EYE_MAP, a as petBridge, c as toDataUri, f as SpriteRenderer, l as applySvgColorMap, o as kiro_idle_default, p as LottieRenderer, s as injectCss, w as GhostEyeOverlay } from "./WindowRoot-oRwPmK5b.mjs";
 import { useEffect, useState } from "react";
 import { jsx, jsxs } from "react/jsx-runtime";
 // src/assets/props/antenna.svg

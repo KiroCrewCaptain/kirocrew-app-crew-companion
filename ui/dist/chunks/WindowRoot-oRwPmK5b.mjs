@@ -1,4 +1,4 @@
-import { A as setTransport, C as REMINDERS_PATH, M as i18nT, a as APPEARANCE_DETAIL_PATH, c as APPEARANCE_SAVE_PATH, d as CONFIG_PATH, i as APPEARANCE_DELETE_PATH, k as appFetch, n as APPEARANCES_PATH, o as APPEARANCE_EXPORT_PATH, r as APPEARANCE_COLOURS_PATH, s as APPEARANCE_IMPORT_PATH, w as REMOVE_PATH } from "./constants-CexppPI-.mjs";
+import { A as setTransport, C as REMINDERS_PATH, M as i18nT, a as APPEARANCE_DETAIL_PATH, c as APPEARANCE_SAVE_PATH, d as CONFIG_PATH, i as APPEARANCE_DELETE_PATH, k as appFetch, n as APPEARANCES_PATH, o as APPEARANCE_EXPORT_PATH, r as APPEARANCE_COLOURS_PATH, s as APPEARANCE_IMPORT_PATH, w as REMOVE_PATH } from "./constants-yChwXPwj.mjs";
 import { useAppApi, useLanguageGeneration } from "@kirocrew/app-sdk";
 import React, { useEffect, useRef, useState } from "react";
 import { jsx } from "react/jsx-runtime";
