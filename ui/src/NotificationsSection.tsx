@@ -37,8 +37,8 @@ function errorCode(e: unknown): unknown {
 export default function NotificationsSection() {
   const [data, setData] = useState<NotificationsPayload | null>(null)
   const [failed, setFailed] = useState(false)
-  /** The backend answers the owner only; anyone else gets no card and no more polling. */
-  const [notOwner, setNotOwner] = useState(false)
+  /** No card and no more polling for anyone but the owner, or off macOS. */
+  const [hidden, setHidden] = useState(false)
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState('')
 
@@ -46,10 +46,11 @@ export default function NotificationsSection() {
     try {
       const next = await apiGet<NotificationsPayload>(NOTIFICATIONS_PATH)
       if (!next || !next.permissions || !Array.isArray(next.apps)) throw new Error('unexpected payload')
+      if (next.supported === false) setHidden(true)
       setData(next)
       setFailed(false)
     } catch (e: unknown) {
-      if (errorCode(e) === 'owner_only') setNotOwner(true)
+      if (errorCode(e) === 'owner_only') setHidden(true)
       setFailed(true)
     }
   }, [])
@@ -60,11 +61,11 @@ export default function NotificationsSection() {
       (data.config.showContent && data.permissions.fullDiskAccess === 'missing'))
 
   useEffect(() => {
-    if (notOwner) return
+    if (hidden) return
     void load()
     const t = setInterval(() => { void load() }, permissionPending ? PENDING_POLL_MS : POLL_MS)
     return () => clearInterval(t)
-  }, [load, permissionPending, notOwner])
+  }, [load, permissionPending, hidden])
 
   /** A write, then a fresh read. The read cannot show that a write was not saved, so that is said here. */
   const act = useCallback(async (run: () => Promise<unknown>) => {
@@ -81,7 +82,7 @@ export default function NotificationsSection() {
     setBusy(false)
   }, [load])
 
-  if (notOwner) return null
+  if (hidden) return null
   if (failed && data === null) {
     return (
       <Card title={i18nT('apps.crewCompanion.notifications.title')} icon={Bell}>
@@ -197,7 +198,7 @@ export default function NotificationsSection() {
         <button
           type="button"
           className="cc-btn"
-          disabled={busy}
+          disabled={busy || data.history.length === 0}
           onClick={() => { void act(() => apiPost(NOTIFICATIONS_CLEAR_PATH, { what: 'history' })) }}
         >
           {i18nT('apps.crewCompanion.notifications.clear')}

@@ -88,7 +88,7 @@ class TestReads(RouteCase):
         body = await r.json()
         self.assertEqual(r.status, 200)
         self.assertEqual(
-            set(body), {"permissions", "source", "config", "apps", "history"}
+            set(body), {"supported", "permissions", "source", "config", "apps", "history"}
         )
         self.assertEqual(body["permissions"]["accessibility"], permissions.GRANTED)
         self.assertEqual(body["permissions"]["fullDiskAccess"], permissions.MISSING)

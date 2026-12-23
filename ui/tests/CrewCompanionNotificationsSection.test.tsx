@@ -29,6 +29,7 @@ const NotificationsSection = (await import('../src/NotificationsSection')).defau
 
 function payload(over: Partial<NotificationsPayload> = {}): NotificationsPayload {
   return {
+    supported: true,
     permissions: {
       accessibility: 'granted',
       fullDiskAccess: 'unknown',
@@ -37,7 +38,7 @@ function payload(over: Partial<NotificationsPayload> = {}): NotificationsPayload
     source: { dock: 'ok', db: 'off' },
     config: { watch: true, pollSec: 5, retentionMax: 200, retentionHours: 72, showContent: false },
     apps: [{ app: 'Mail', count: 3, plus: false, interest: false, lastChange: 1_800_000_000 }],
-    history: [],
+    history: [{ app: 'Mail', count: 3, at: 1_800_000_000 }],
     ...over,
   }
 }
@@ -167,6 +168,18 @@ describe('NotificationsSection', () => {
     const { container } = render(<NotificationsSection />)
     await waitFor(() => expect(container).toBeEmptyDOMElement())
     expect(apiGet).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws no card off macOS, where its switch could do nothing', async () => {
+    apiGet.mockResolvedValue(payload({ supported: false }))
+    const { container } = render(<NotificationsSection />)
+    await waitFor(() => expect(container).toBeEmptyDOMElement())
+  })
+
+  it('disables Clear history while there is none', async () => {
+    apiGet.mockResolvedValue(payload({ history: [] }))
+    render(<NotificationsSection />)
+    expect(await screen.findByRole('button', { name: 'Clear history' })).toBeDisabled()
   })
 
   it('treats a payload of the wrong shape as unavailable', async () => {

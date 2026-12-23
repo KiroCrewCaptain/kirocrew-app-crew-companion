@@ -451,8 +451,12 @@ class NotificationMonitor:
         with self._lock:
             show = bool(self._config["showContent"])
             apps = sorted(self._apps.items(), key=lambda kv: -kv[1]["lastChange"])
+            # The switch of an app that came from the other source would do nothing now.
+            source = next((s for s in ("dock", "db") if self._status[s] == "ok"), None)
+            apps = [(name, rec) for name, rec in apps if source in (None, rec["src"])]
             history = [_history_view(h, show) for h in reversed(self._history[-_PANEL_HISTORY:])]
             return {
+                "supported": sys.platform == "darwin",
                 "permissions": {
                     **perms,
                     "prompted": permissions.was_prompted(),

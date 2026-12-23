@@ -940,6 +940,16 @@ class TestReviewFixes(MonitorCase):
         self.assertEqual([h["app"] for h in history if h["app"] == "Mail"], ["Mail"])
         self.assertEqual(len(history) - before, 1)
 
+    def test_the_list_holds_only_apps_of_the_source_that_answers(self) -> None:
+        build_db(self.dir / "db")
+        self.monitor.update_config({"showContent": True})
+        self.ax, self.fda = permissions.MISSING, permissions.GRANTED
+        self.poll()
+        self.assertEqual(list(self.apps()), ["com.apple.mail"])
+        self.ax, self.dock = permissions.GRANTED, [("Mail", "3")]
+        self.poll()
+        self.assertEqual(list(self.apps()), ["Mail"])
+
     def test_a2_a_db_row_with_an_empty_name_is_never_created(self) -> None:
         conn = sqlite3.connect(self.dir / "db")
         conn.executescript(

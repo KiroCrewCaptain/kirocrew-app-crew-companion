@@ -129,6 +129,8 @@ export interface NotificationHistoryEntry {
 }
 
 export interface NotificationsPayload {
+  /** False off macOS, where nothing can be watched. */
+  supported: boolean
   permissions: {
     accessibility: PermissionState
     fullDiskAccess: PermissionState
