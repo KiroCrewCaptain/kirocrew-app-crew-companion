@@ -62,7 +62,7 @@ def parse_badge(label: str) -> tuple[int, bool] | None:
     "3" is ``(3, False)`` and "99+" is ``(99, True)``: the count is the number shown
     and ``plus`` says "or more", so going from "99" to "99+" is not a drop. The dot
     "•" and any other non-empty text is an indicator without a count, which counts as
-    ``(1, False)``. [SUPUESTO] The formats are from the design, not observed.
+    ``(1, False)``. Assumption: the formats are from the design, not observed.
     """
     text = label.strip()
     if not text:

@@ -14,7 +14,7 @@ that needs Full Disk Access. This module:
 - checks the schema first and raises :class:`SchemaMismatch` when it differs;
 - never logs, and never puts a row's content in an exception message.
 
-[SUPUESTO] The layout of ``record.data`` and the 2001-01-01 epoch of
+Assumption: the layout of ``record.data`` and the 2001-01-01 epoch of
 ``delivered_date`` come from the design (v3 section 6) and were not observed,
 because ``record`` was empty when the schema was inspected. A row that does not
 decode is skipped and counted, never raised.

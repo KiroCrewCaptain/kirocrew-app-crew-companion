@@ -14,8 +14,8 @@ time and an ``interest`` flag the user sets:
   by default. When the user turns on "show content" it also records the title and
   body of new notifications (trimmed), and B's per-app badge counts stand in for A
   when A is not available. While it is off the database is never opened.
-  Apps are named by their Dock title under A and by their bundle id under B, so the
-  two namespaces are not merged. [SUPUESTO]
+  Assumption: apps are named by their Dock title under A and by their bundle id under
+  B, so the two namespaces are not merged.
 
 Only apps with ``interest`` raise a bubble, through ``CompanionStore.queue_external``,
 at most once per app every 30 s and only when the count went up. The bubble says the
