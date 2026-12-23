@@ -1,4 +1,4 @@
-import { E as i18nT, T as currentLocale } from "./constants-BZ6BWkz3.mjs";
+import { E as i18nT, T as currentLocale } from "./constants-D631HWZL.mjs";
 import { useLayoutEffect, useRef } from "react";
 import { jsx } from "react/jsx-runtime";
 // src/reminders.ts

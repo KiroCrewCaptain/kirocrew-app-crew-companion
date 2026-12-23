@@ -1,6 +1,58 @@
-import { forwardRef, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { jsx, jsxs } from "react/jsx-runtime";
 import * as ui from "@kirocrew/app-sdk/ui";
+// src/NumberField.tsx
+/**
+* NumberField — Shared number input with string state to avoid leading zeros,
+* clamp on blur, optional label.
+*/
+var inputStyle = {
+	background: "var(--cc-input-bg)",
+	border: "1px solid var(--border)",
+	borderRadius: 6,
+	padding: "4px 8px",
+	color: "var(--text)",
+	fontSize: 12,
+	outline: "none"
+};
+var NumberField = ({ label, value, min, max, onChange, width = 60, style }) => {
+	const [text, setText] = useState(String(value));
+	useEffect(() => {
+		setText(String(value));
+	}, [value]);
+	return /* @__PURE__ */ jsxs("div", {
+		style,
+		children: [label && /* @__PURE__ */ jsx("span", {
+			style: {
+				fontSize: 11,
+				color: "var(--text-muted)",
+				marginBottom: 2,
+				display: "block"
+			},
+			children: label
+		}), /* @__PURE__ */ jsx("input", {
+			type: "number",
+			value: text,
+			min,
+			max,
+			"aria-label": label,
+			onChange: (e) => {
+				setText(e.target.value);
+				const n = Number(e.target.value);
+				if (!isNaN(n)) onChange(n);
+			},
+			onBlur: () => {
+				const c = Math.max(min ?? -Infinity, Math.min(max ?? Infinity, value));
+				onChange(c);
+				setText(String(c));
+			},
+			style: {
+				...inputStyle,
+				width
+			}
+		})]
+	});
+};
 // src/errorText.ts
 /**
 * A message from a caught value.
@@ -60,4 +112,4 @@ var Select = forwardRef(function Select({ style, ...props }, ref) {
 		children: /* @__PURE__ */ jsx(HostSelect, { ...props })
 	});
 });
-export { errorText as n, Select as t };
+export { errorText as n, NumberField as r, Select as t };
