@@ -1084,9 +1084,10 @@ export function Companion() {
 
 
   // ── Local aliveness ─────────────────────────────────────────────────────
-  // The companion stays at its home spot and only does small nearby fidgets (a
-  // little hop out and straight back) or brief mood flickers — it never roams the
-  // screen (see useIdleFidget). A hop animates `pos` within the overlay via
+  // By default the companion stays at its home spot and only does small nearby
+  // fidgets (a little hop out and straight back) or brief mood flickers (see
+  // useIdleFidget); it crosses the screen only while the user has roaming on (see
+  // useRoaming). A walk or hop animates `pos` within the overlay via
   // useWalking rather than moving a window; when a hop ENDS back near an edge, this
   // decides whether the companion has come to rest against it and should dock. That
   // end-of-walk edge check is inlined here exactly as the desktop app's PetWidget
