@@ -284,6 +284,9 @@
         "how_often": "频率",
         "offline_hint": "打开桌面应用来修改这些设置。",
         "preset_aria": "每 {{mins}} 分钟提醒我一次",
+        "roam": "自己四处走动",
+        "roam_every": "走动间隔（秒）",
+        "roam_hint": "伙伴会不时在屏幕上走一走，你正在使用它时会待着不动。",
         "session_done": "会话完成时告诉我",
         "session_done_hint": "任务完成时给你一个小提醒。",
         "title": "设置"

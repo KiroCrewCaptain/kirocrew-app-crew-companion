@@ -292,6 +292,9 @@
         "how_often": "Ogni quanto",
         "offline_hint": "Apri l'app desktop per modificare queste opzioni.",
         "preset_aria": "Ricordamelo ogni {{mins}} minuti",
+        "roam": "Passeggia da solo",
+        "roam_every": "Passeggia ogni (secondi)",
+        "roam_hint": "Il compagno fa una passeggiata sullo schermo ogni tanto e resta fermo mentre lo stai usando.",
         "session_done": "Avvisami quando le sessioni sono finite",
         "session_done_hint": "Un breve avviso quando un'attività finisce.",
         "title": "Impostazioni"

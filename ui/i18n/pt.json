@@ -292,6 +292,9 @@
         "how_often": "Com que frequência",
         "offline_hint": "Abra o aplicativo de desktop para alterar isto.",
         "preset_aria": "Me lembre a cada {{mins}} minutos",
+        "roam": "Passear sozinho",
+        "roam_every": "Passear a cada (segundos)",
+        "roam_hint": "O companheiro dá uma volta pela tela de vez em quando e fica parado enquanto você mexe com ele.",
         "session_done": "Me avise quando as sessões terminarem",
         "session_done_hint": "Um aviso rápido quando uma tarefa termina.",
         "title": "Configurações"

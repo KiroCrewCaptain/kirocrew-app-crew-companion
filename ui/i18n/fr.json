@@ -292,6 +292,9 @@
         "how_often": "À quelle fréquence",
         "offline_hint": "Ouvre l’application de bureau pour modifier ces réglages.",
         "preset_aria": "Rappelle-moi toutes les {{mins}} minutes",
+        "roam": "Se promener tout seul",
+        "roam_every": "Se promener toutes les (secondes)",
+        "roam_hint": "Le compagnon se promène de temps en temps sur l’écran et reste immobile quand tu t’occupes de lui.",
         "session_done": "Préviens-moi quand les sessions sont terminées",
         "session_done_hint": "Un petit rappel quand une tâche se termine.",
         "title": "Paramètres"
