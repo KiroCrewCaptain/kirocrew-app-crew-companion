@@ -240,7 +240,8 @@ def read_dock_badges() -> list[tuple[str, str]]:
 
     Raises :class:`AxUnavailable` off macOS and :class:`AxDenied` without the
     Accessibility permission (nothing is read then). A Dock that restarted gets
-    its pid looked up again once.
+    its pid looked up again once. A Dock that is not there or does not answer raises
+    :class:`AxError`: an empty list would read as every badge gone.
     """
     global _cached_pid
     if not accessibility_trusted():
@@ -250,11 +251,11 @@ def read_dock_badges() -> list[tuple[str, str]]:
         if _cached_pid is None or attempt == 1:
             _cached_pid = dock_pid()
         if _cached_pid is None:
-            return []
+            raise AxError("no Dock process")
         root = ax.create_app(_cached_pid)
         alive = ax.copy_attr(root, "AXChildren")
         ax.release(root)
         if alive is not None:
             ax.release(alive)
             return read_badges(ax, _cached_pid)
-    return []
+    raise AxError("the Dock did not answer")

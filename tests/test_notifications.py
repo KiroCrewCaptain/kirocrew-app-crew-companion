@@ -357,6 +357,33 @@ class TestChangeDetectionAndAlerts(MonitorCase):
         self.assertEqual(self.apps()["Mail"]["count"], 3)
         self.assertEqual(self.monitor.panel_payload()["source"]["dock"], notifications.DOCK_ERROR)
 
+    def test_a_dock_that_cannot_be_read_keeps_the_counts_and_announces_nothing(self) -> None:
+        ax = FakeAx(dock_tree([{"AXTitle": "Mail", "AXStatusLabel": "3"}]))
+        up = ax.tree
+        pid: list[int | None] = [1]
+        patched = mock.patch.multiple(
+            dock_ax,
+            accessibility_trusted=lambda: True,
+            CtypesAx=lambda: ax,
+            dock_pid=lambda: pid[0],
+            _cached_pid=None,
+        )
+        patched.start()
+        self.addCleanup(patched.stop)
+        self.monitor._read_dock = dock_ax.read_dock_badges
+        self.poll()
+        self.monitor.set_interest("Mail", True)
+        # No Dock process, then a process whose children cannot be read.
+        for lost_pid in (None, 1):
+            ax.tree, pid[0] = {"root": {}}, lost_pid
+            self.poll()
+            self.assertEqual(self.monitor.panel_payload()["source"]["dock"], notifications.DOCK_ERROR)
+            self.assertEqual(self.apps()["Mail"]["count"], 3)
+            ax.tree, pid[0] = up, 1
+            self.poll()
+            self.assertEqual(self.monitor.panel_payload()["source"]["dock"], notifications.DOCK_OK)
+        self.assertEqual(self.alerts, [])
+
     def test_a_cleared_badge_goes_to_zero(self) -> None:
         self.dock = [("Mail", "3")]
         self.poll()
