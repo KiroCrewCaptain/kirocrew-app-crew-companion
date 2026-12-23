@@ -17,6 +17,8 @@
  *    so with no cap a single unclicked approval silently muted every later
  *    notification — the Activity feed kept filling while no bubble ever appeared
  *    again. The real release is `approval_resolved`; the cap is the safety net.
+ *  - A Mac app's line is not a finished job: it waits for a free slot and is never
+ *    counted, or its name and number would turn into "2 jobs finished".
  */
 
 import { i18nT } from './host/i18n'
@@ -68,8 +70,12 @@ export function nextBubble(
     return { pending, show: pending.text }
   }
 
+  if (incoming.kind === 'macapp' && current && !current.sticky) {
+    return { pending: current, show: null }
+  }
+
   // Collapse with a routine bubble already in the slot instead of stacking.
-  if (current && !current.sticky) {
+  if (current && !current.sticky && current.kind !== 'macapp') {
     const count = current.count + 1
     const pending: PendingBubble = { text: collapsedText(count), sticky: false, count, at: now }
     return { pending, show: pending.text }
@@ -81,5 +87,6 @@ export function nextBubble(
   }
 
   const pending: PendingBubble = { text: incoming.text, sticky: false, count: 1, at: now }
+  if (incoming.kind === 'macapp') pending.kind = 'macapp'
   return { pending, show: pending.text }
 }

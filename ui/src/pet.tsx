@@ -475,6 +475,8 @@ export function Companion() {
    * cannot be dismissed.
    */
   const cursorRef = useRef(readStoredCursor())
+  /** Fires handled ahead of the cursor, while a Mac app's line in front of them waits. */
+  const aheadRef = useRef(new Set<number>())
   /**
    * The live "tell me when sessions are done" preference.
    *
@@ -933,6 +935,7 @@ export function Companion() {
           if (!again.ok) return
           data = (await again.json()) as { cursor: number; fires: Fire[] }
           if (stopped) return
+          aheadRef.current.clear()
         }
 
         // Commit-safety invariant: act on this response ONLY if this overlay is STILL
@@ -951,8 +954,10 @@ export function Companion() {
         // in the backend and this overlay — which does hold the bridge — carries
         // it out on the poll it already runs. Acted on, never drawn: a command
         // carries no bubble text, and a stale one is skipped (see COMMAND_FRESH_MS).
+        const ahead = aheadRef.current
         for (const f of data.fires) {
-          if (f.kind !== 'command') continue
+          if (f.kind !== 'command' || ahead.has(f.seq)) continue
+          ahead.add(f.seq)
           const ts = Date.parse(f.at)
           if (Number.isFinite(ts) && Date.now() - ts > COMMAND_FRESH_MS) continue
           // The poll runs on the OWNER (the hidden brain window), but a window
@@ -977,7 +982,7 @@ export function Companion() {
          * Commands are consumed above regardless, since acting on one twice would
          * reopen a window the user just closed.
          */
-        const speakable = data.fires.filter((f) => f.kind !== 'command')
+        const speakable = data.fires.filter((f) => f.kind !== 'command' && !ahead.has(f.seq))
         /*
          * ONE commit point for the cursor — this is the third cursor bug, so the
          * rule is now structural rather than another patch.
@@ -996,14 +1001,25 @@ export function Companion() {
          * the retry mechanism.
          */
         const commitCursor = (seq: number) => {
+          // Never past a Mac app's line that still waits: this fire is remembered instead.
+          if (speakable.some((f) => f.kind === 'macapp' && f.seq < seq)) {
+            ahead.add(seq)
+            return
+          }
           cursorRef.current = seq
           writeStoredCursor(seq)
+          for (const s of ahead) if (s <= seq) ahead.delete(s)
         }
         if (speakable.length === 0) {
           commitCursor(data.cursor)
           return
         }
-        const latest = speakable[0]
+        const now = Date.now()
+        // A Mac app's line waits while another bubble holds the slot, and holds back
+        // nothing behind it.
+        const latest = speakable.find((f) =>
+          f.kind !== 'macapp' || nextBubble(slotRef.current, { text: f.text, kind: 'macapp' }, now).show !== null)
+        if (!latest) return
 
         const kind = (latest.kind || 'other') as NotifKind
         // A break nudge names its phrasing by catalogue key so it can be
@@ -1027,7 +1043,6 @@ export function Companion() {
         // but never displace blocked work that is holding the slot; completions
         // collapse into a running count; blocked / needs-input work is sticky and
         // holds the slot for a bounded window (STICKY_HOLD_MS).
-        const now = Date.now()
         const isAmbient = kind === 'break' || kind === 'break-breathe' || kind === 'reminder'
         if (isAmbient) {
           const held = slotRef.current

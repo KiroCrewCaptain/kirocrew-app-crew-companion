@@ -88,6 +88,12 @@ EVERY_ROUTE = [
     ("post", "/appearances/import"),
     ("post", "/appearances/save-sprite"),
     ("post", "/petdex/fetch"),
+    ("get", "/notifications"),
+    ("post", "/notifications/interest"),
+    ("post", "/notifications/clear"),
+    ("post", "/notifications/config"),
+    ("post", "/permissions/request-accessibility"),
+    ("post", "/permissions/open-settings"),
 ]
 
 
@@ -96,7 +102,7 @@ EVERY_ROUTE = [
 
 class TestGate:
     def test_the_route_table_is_the_built_ins(self):
-        """The same methods and paths the built-in mounted, relative to its base."""
+        """The built-in's methods and paths, plus the notification routes."""
         table = sorted((r.method.lower(), r.path) for r in routes.register_routes(None))
         assert table == sorted(EVERY_ROUTE)
 
@@ -271,6 +277,26 @@ class TestOwnerGate:
         try:
             r = await client.get(BASE + path, headers={"X-Test-User": NON_OWNER})
             assert r.status == 200, f"read {path} changed: HTTP {r.status}"
+        finally:
+            await client.close()
+
+
+class TestPendingMacLines:
+    @pytest.mark.asyncio
+    async def test_only_the_owner_gets_them_and_every_cursor_moves_on(self, enabled, store):
+        store.queue_external("Mail: 2")
+        store.queue_external("tea", kind="reminder")
+        ctx = FakeCtx(data_dir=None)
+        client = await _client(ctx)
+        try:
+            for user, texts in ((OWNER, ["Mail: 2", "tea"]), (NON_OWNER, ["tea"])):
+                r = await client.get(f"{BASE}/pending?since=0", headers={"X-Test-User": user})
+                body = await r.json()
+                assert (r.status, body["cursor"]) == (200, 2)
+                assert [f["text"] for f in body["fires"]] == texts
+            # With no such line in the answer the owner gate is not asked, or audited.
+            await client.get(f"{BASE}/pending?since=1", headers={"X-Test-User": NON_OWNER})
+            assert ctx.denials == ["pending_macapp"]
         finally:
             await client.close()
 

@@ -27,8 +27,9 @@ from typing import Any, Awaitable, Callable
 
 from aiohttp import web
 
-from . import _host
+from . import _host, permissions, runtime
 from ._host import Route
+from .notifications import ConfigError, NotificationMonitor
 from .runtime import appearances_ready, get_appearances, get_store
 
 logger = logging.getLogger(__name__)
@@ -121,7 +122,7 @@ def _require_appearances(handler: Handler) -> Handler:
 
 
 def _owner_write(operation: str, handler: Handler) -> CtxHandler:
-    """A mutating route: the owner gate, then the runtime gate.
+    """An owner-only route, every mutating one included: the owner gate, then the runtime gate.
 
     The owner gate is the host's (``ctx.require_owner``), so it follows the same
     rule, audit and 403 ``owner_only`` as every other owner-gated route.
@@ -162,12 +163,13 @@ async def _handle_stats_get(request: web.Request) -> web.StreamResponse:
     return web.json_response(await asyncio.to_thread(store.stats_payload))
 
 
-async def _handle_pending_get(request: web.Request) -> web.StreamResponse:
+async def _handle_pending_get(request: web.Request, ctx: Any) -> web.StreamResponse:
     """What the companion should say, for the overlay to draw as bubbles.
 
     ``since`` is the last sequence number the caller already showed. Reading is
     non-destructive, so a lost response or a second overlay on another display
-    cannot make a reminder disappear.
+    cannot make a reminder disappear. A Mac app's line goes to the owner only; the
+    answer's ``cursor`` still passes it, so no other caller waits for it.
     """
     store = get_store()
     assert store is not None
@@ -176,7 +178,12 @@ async def _handle_pending_get(request: web.Request) -> web.StreamResponse:
         since = max(0, int(raw))
     except ValueError:
         return _bad_request("since must be an integer", "invalid_cursor")
-    return web.json_response(await asyncio.to_thread(store.drain, since))
+    answer = await asyncio.to_thread(store.drain, since)
+    rest = [fire for fire in answer["fires"] if fire["kind"] != "macapp"]
+    # The gate is asked only when there is such a line: it audits every refusal.
+    if rest != answer["fires"] and await _host.require_owner(ctx, request, "pending_macapp") is not None:
+        answer["fires"] = rest
+    return web.json_response(answer)
 
 
 # ── writes ──────────────────────────────────────────────────────────────────
@@ -436,6 +443,113 @@ async def _handle_petdex_fetch(request: web.Request) -> web.StreamResponse:
     return web.json_response(result)
 
 
+# ── notifications panel ─────────────────────────────────────────
+
+_MAX_APP_NAME = 80
+
+
+def _with_monitor(handler: Callable[[web.Request, NotificationMonitor], Awaitable[web.StreamResponse]]) -> Handler:
+    """503 until the startup hook has built the notifications monitor."""
+
+    @wraps(handler)
+    async def _wrapped(request: web.Request) -> web.StreamResponse:
+        monitor = runtime.notifier
+        if monitor is None:
+            return _unavailable("notifications monitor not started", "monitor_not_started")
+        return await handler(request, monitor)
+
+    return _wrapped
+
+
+def _unknown_keys(body: dict[str, Any], allowed: set[str]) -> web.Response | None:
+    """A closed schema: any key outside ``allowed`` is refused, never ignored."""
+    if set(body) - allowed:
+        return _bad_request("unknown fields", "unknown_keys")
+    return None
+
+
+async def _strict_body(request: web.Request) -> dict[str, Any] | None:
+    """The JSON object body, or None when it is not an object (an empty body is {})."""
+    if not request.can_read_body:
+        return {}
+    try:
+        parsed = await request.json()
+    except ValueError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+async def _handle_notifications_get(request: web.Request, monitor: NotificationMonitor) -> web.StreamResponse:
+    """The panel data."""
+    return web.json_response(await asyncio.to_thread(monitor.panel_payload))
+
+
+async def _handle_notifications_interest(request: web.Request, monitor: NotificationMonitor) -> web.StreamResponse:
+    body = await _strict_body(request)
+    if body is None:
+        return _bad_request("a JSON object is required", "invalid_body")
+    if (bad := _unknown_keys(body, {"app", "interest"})) is not None:
+        return bad
+    app, interest = body.get("app"), body.get("interest")
+    if not isinstance(app, str) or not app or len(app) > _MAX_APP_NAME:
+        return _bad_request("app is required", "app_required")
+    if not isinstance(interest, bool):
+        return _bad_request("interest must be a boolean", "invalid_interest")
+    if not await asyncio.to_thread(monitor.set_interest, app, interest):
+        return web.json_response({"error": "unknown app", "code": "app_not_found"}, status=404)
+    return web.json_response({"ok": True})
+
+
+async def _handle_notifications_clear(request: web.Request, monitor: NotificationMonitor) -> web.StreamResponse:
+    body = await _strict_body(request)
+    if body is None:
+        return _bad_request("a JSON object is required", "invalid_body")
+    if (bad := _unknown_keys(body, {"what"})) is not None:
+        return bad
+    if body.get("what") != "history":
+        return _bad_request("what must be history", "invalid_target")
+    await asyncio.to_thread(monitor.clear_history)
+    return web.json_response({"ok": True})
+
+
+async def _handle_notifications_config(request: web.Request, monitor: NotificationMonitor) -> web.StreamResponse:
+    body = await _strict_body(request)
+    if body is None:
+        return _bad_request("a JSON object is required", "invalid_body")
+    try:
+        config = await asyncio.to_thread(monitor.update_config, body)
+    except ConfigError as exc:
+        return _bad_request(str(exc), exc.code)
+    return web.json_response({"ok": True, "config": config})
+
+
+async def _handle_open_settings(request: web.Request, monitor: NotificationMonitor) -> web.StreamResponse:
+    """Open a System Settings pane chosen from a fixed allowlist."""
+    body = await _strict_body(request)
+    if body is None:
+        return _bad_request("a JSON object is required", "invalid_body")
+    if (bad := _unknown_keys(body, {"kind"})) is not None:
+        return bad
+    kind = body.get("kind")
+    if kind not in permissions.SETTINGS_URLS:
+        return _bad_request("kind must be accessibility or full_disk", "invalid_kind")
+    opened = await asyncio.to_thread(permissions.open_settings, kind)
+    return web.json_response({"ok": True, "opened": opened})
+
+
+async def _handle_request_accessibility(request: web.Request, monitor: NotificationMonitor) -> web.StreamResponse:
+    """Show the native Accessibility dialog (once per backend session)."""
+    body = await _strict_body(request)
+    if body is None:
+        return _bad_request("a JSON object is required", "invalid_body")
+    if (bad := _unknown_keys(body, set())) is not None:
+        return bad
+    if not monitor.watching:  # asking loads the system libraries
+        return web.json_response({"error": "watching is off", "code": "watch_off"}, status=409)
+    shown = await asyncio.to_thread(permissions.request_accessibility)
+    return web.json_response({"ok": True, "shown": shown, "accessibility": permissions.accessibility_state()})
+
+
 def _read(handler: Handler) -> CtxHandler:
     return _require_running(handler)
 
@@ -456,7 +570,7 @@ def register_routes(ctx: Any) -> list[Route]:
         ),
         Route("POST", "/reminders/config", _owner_write("reminders_config", _handle_config)),
         Route("GET", "/stats", _read(_handle_stats_get)),
-        Route("GET", "/pending", _read(_handle_pending_get)),
+        Route("GET", "/pending", _read(lambda request: _handle_pending_get(request, ctx))),
         Route("POST", "/presence", _owner_write("presence", _handle_presence)),
         Route("GET", "/appearances", _read(gallery(_handle_appearances_get))),
         Route("GET", "/appearances/export", _read(gallery(_handle_appearance_export))),
@@ -489,4 +603,36 @@ def register_routes(ctx: Any) -> list[Route]:
         ),
         Route("POST", "/breathing-done", _owner_write("breathing_done", _handle_breathing_done)),
         Route("POST", "/window", _owner_write("window", _handle_window)),
+
+        # A read, and still the owner's alone: it names the owner's apps and their messages.
+        Route(
+            "GET",
+            "/notifications",
+            _owner_write("notifications_read", _with_monitor(_handle_notifications_get)),
+        ),
+        Route(
+            "POST",
+            "/notifications/interest",
+            _owner_write("notifications_interest", _with_monitor(_handle_notifications_interest)),
+        ),
+        Route(
+            "POST",
+            "/notifications/clear",
+            _owner_write("notifications_clear", _with_monitor(_handle_notifications_clear)),
+        ),
+        Route(
+            "POST",
+            "/notifications/config",
+            _owner_write("notifications_config", _with_monitor(_handle_notifications_config)),
+        ),
+        Route(
+            "POST",
+            "/permissions/request-accessibility",
+            _owner_write("permissions_request_accessibility", _with_monitor(_handle_request_accessibility)),
+        ),
+        Route(
+            "POST",
+            "/permissions/open-settings",
+            _owner_write("permissions_open_settings", _with_monitor(_handle_open_settings)),
+        ),
     ]

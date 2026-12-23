@@ -22,6 +22,7 @@ import {
 } from './constants'
 import { CC_CSS } from './styles'
 import SettingsSection from './SettingsSection'
+import NotificationsSection from './NotificationsSection'
 import RemindersSection from './RemindersSection'
 import MemoriesSection from './MemoriesSection'
 import type { ReminderConfigPatch, RemindersPayload, StatsPayload } from './types'
@@ -287,6 +288,8 @@ export default function CrewCompanionPage() {
             customMins={customMins}
             setCustomMins={setCustomMins}
           />
+
+          <NotificationsSection />
 
           <RemindersSection
             rem={rem}

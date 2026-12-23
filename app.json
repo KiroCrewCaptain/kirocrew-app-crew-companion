@@ -5,7 +5,7 @@
   "description": "A desktop companion for Kiro Crew that helps you pace your day: it nudges you to take breaks, holds the reminders you set in plain language, and runs a short breathing exercise when you need to reset. It also lets you know when a session finishes, fails, or needs your OK.",
   "author": "kirocrew",
   "license": "Apache-2.0",
-  "minKiroCrewVersion": "0.13.0",
+  "minKiroCrewVersion": "0.14.0",
   "defaultEnabled": false,
   "highlights": [
     "Gentle break nudges — water, stretch, look away — on an interval you choose",
@@ -75,6 +75,9 @@
       }
     ]
   },
+  "credentialMasks": [
+    "notifications/"
+  ],
   "permissions": {
     "api": [
       "/api/apps/crew-companion",
