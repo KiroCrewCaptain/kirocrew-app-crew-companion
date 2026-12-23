@@ -8,9 +8,10 @@ It polls two sources and keeps, per app, a count, a last-change time and an
 - source A, the Dock badges (``dock_ax``, Accessibility permission);
 - source B, Notification Center's database (``notif_db``, Full Disk Access). B is OFF
   by default. When the user turns on "show content" it also records the title and
-  body of new notifications (trimmed). B's per-app badge counts stand in for A only
-  when A is not available. Apps are named by their Dock title under A and by their
-  bundle id under B, so the two namespaces are not merged. [SUPUESTO]
+  body of new notifications (trimmed), and B's per-app badge counts stand in for A
+  when A is not available. While it is off the database is never opened.
+  Apps are named by their Dock title under A and by their bundle id under B, so the
+  two namespaces are not merged. [SUPUESTO]
 
 Only apps with ``interest`` raise a bubble, through ``CompanionStore.queue_external``,
 at most once per app every 30 s and only when the count went up. The bubble says the
@@ -244,10 +245,10 @@ class NotificationMonitor:
         """``(status, history_changed)``."""
         with self._lock:
             with_content = bool(self._config["showContent"])
-        if not (with_content or use_badges):
+        if not with_content:
             return DB_OFF, False
         if perms["fullDiskAccess"] != permissions.GRANTED:
-            return (DB_FDA_MISSING if with_content else DB_OFF), False
+            return DB_FDA_MISSING, False
         changed = False
         try:
             conn = notif_db.open_readonly(self._db_path)
@@ -258,8 +259,7 @@ class NotificationMonitor:
                         name = _clean_app(ident)
                         if name:  # never a row without a label
                             counts[name] = badge
-                if with_content:
-                    changed = self._ingest_records(conn)
+                changed = self._ingest_records(conn)
             finally:
                 conn.close()
         except notif_db.SchemaMismatch:

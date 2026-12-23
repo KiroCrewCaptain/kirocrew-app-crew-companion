@@ -386,11 +386,38 @@ class TestPermissionsStatus(MonitorCase):
         self.assertEqual(self.monitor.panel_payload()["source"]["db"], notifications.DB_FDA_MISSING)
 
     def test_the_db_stands_in_for_the_dock_when_accessibility_is_missing(self) -> None:
+        """Only while Show content is on; while it is off the database is never opened."""
         build_db(self.dir / "db")
-        self.ax, self.fda = permissions.MISSING, permissions.GRANTED
+        self.fda = permissions.GRANTED
+        real = notif_db.open_readonly
+        opened: list[Path] = []
+
+        def spy(path: Path) -> sqlite3.Connection:
+            opened.append(path)
+            return real(path)
+
+        notif_db.open_readonly = spy  # type: ignore[assignment]
+        self.addCleanup(setattr, notif_db, "open_readonly", real)
+
+        self.ax = permissions.MISSING
         self.poll()
-        payload = self.monitor.panel_payload()
-        self.assertEqual(payload["source"]["db"], notifications.DB_OK)
+        self.assertEqual(
+            self.monitor.panel_payload()["source"],
+            {"dock": notifications.DOCK_DENIED, "db": notifications.DB_OFF},
+        )
+        self.ax, self.dock_error = permissions.GRANTED, RuntimeError("boom")
+        self.poll()
+        self.assertEqual(
+            self.monitor.panel_payload()["source"],
+            {"dock": notifications.DOCK_ERROR, "db": notifications.DB_OFF},
+        )
+        self.assertEqual((opened, self.apps()), ([], {}))
+
+        self.ax = permissions.MISSING
+        self.monitor.update_config({"showContent": True})
+        self.poll()
+        self.assertEqual(opened, [self.dir / "db"])
+        self.assertEqual(self.monitor.panel_payload()["source"]["db"], notifications.DB_OK)
         self.assertEqual(self.apps()["com.apple.mail"]["count"], 4)
 
     def test_a_schema_mismatch_degrades_with_a_status(self) -> None:
@@ -399,6 +426,7 @@ class TestPermissionsStatus(MonitorCase):
         conn.execute("CREATE TABLE record (rec_id INTEGER)")
         conn.commit()
         conn.close()
+        self.monitor.update_config({"showContent": True})
         self.ax, self.fda = permissions.MISSING, permissions.GRANTED
         self.poll()
         self.assertEqual(self.monitor.panel_payload()["source"]["db"], notifications.DB_SCHEMA)
@@ -587,6 +615,7 @@ class TestReviewFixes(MonitorCase):
         self.dock = [("Mail", "3")]
         self.poll()
         self.monitor.set_interest("Mail", True)
+        self.monitor.update_config({"showContent": True})
         before = len(self.monitor.panel_payload()["history"])
         self.ax, self.fda = permissions.MISSING, permissions.GRANTED  # Dock source lost
         self.poll()
@@ -608,6 +637,7 @@ class TestReviewFixes(MonitorCase):
         )
         conn.commit()
         conn.close()
+        self.monitor.update_config({"showContent": True})
         self.ax, self.fda = permissions.MISSING, permissions.GRANTED
         self.poll()
         self.assertEqual(list(self.apps()), ["com.ok.app"])
