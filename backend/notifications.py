@@ -382,15 +382,14 @@ class NotificationMonitor:
 
     # ── what the routes use ─────────────────────────────────────────────────
 
-    def panel_payload(self, include_content: bool = False) -> dict[str, Any]:
-        """Everything the panel draws. Re-checks the permissions first.
+    def panel_payload(self) -> dict[str, Any]:
+        """Everything the panel draws, for the owner. Re-checks the permissions first.
 
-        ``title``/``body`` are included only when the user opted in AND the caller is
-        the owner (``include_content``); any other caller gets the list without them.
+        ``title``/``body`` are included only while the user has content on.
         """
         perms = self.refresh_permissions()
         with self._lock:
-            show = bool(self._config["showContent"]) and include_content
+            show = bool(self._config["showContent"])
             apps = sorted(self._apps.items(), key=lambda kv: -kv[1]["lastChange"])
             history = [_history_view(h, show) for h in reversed(self._history[-_PANEL_HISTORY:])]
             return {

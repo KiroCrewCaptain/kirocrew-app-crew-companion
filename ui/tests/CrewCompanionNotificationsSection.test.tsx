@@ -141,6 +141,13 @@ describe('NotificationsSection', () => {
     expect(await screen.findByText('Notifications are not available right now.')).toBeInTheDocument()
   })
 
+  it('draws no card for a caller who is not the owner', async () => {
+    apiGet.mockRejectedValue(Object.assign(new Error('owner authorization required'), { code: 'owner_only' }))
+    const { container } = render(<NotificationsSection />)
+    await waitFor(() => expect(container).toBeEmptyDOMElement())
+    expect(apiGet).toHaveBeenCalledTimes(1)
+  })
+
   it('treats a payload of the wrong shape as unavailable', async () => {
     apiGet.mockResolvedValue({ nonsense: true })
     render(<NotificationsSection />)

@@ -92,7 +92,7 @@ class TestReads(RouteCase):
         self.assertEqual(body["permissions"]["fullDiskAccess"], permissions.MISSING)
         self.assertEqual(body["apps"][0]["app"], "Mail")
 
-    async def test_b1_notification_text_goes_to_the_owner_only(self) -> None:
+    async def test_b1_the_whole_answer_goes_to_the_owner_only(self) -> None:
         self.monitor._config["showContent"] = True
         self.monitor._history.append(
             {"app": "Mail", "count": None, "at": 1.0, "title": "Secret title", "body": "Secret body"}
@@ -101,12 +101,8 @@ class TestReads(RouteCase):
         self.assertEqual(as_owner["history"][0]["title"], "Secret title")
         self.assertEqual(as_owner["history"][0]["body"], "Secret body")
         r = await self.client.get(f"{BASE}/notifications", headers={"X-Test-User": NON_OWNER})
-        self.assertEqual(r.status, 200)
-        text = await r.text()
-        self.assertNotIn("Secret", text)
-        for entry in (await r.json())["history"]:
-            self.assertNotIn("title", entry)
-            self.assertNotIn("body", entry)
+        self.assertEqual(r.status, 403)
+        self.assertEqual(await r.json(), {"error": "owner authorization required", "code": "owner_only"})
 
     async def test_503_before_the_monitor_exists(self) -> None:
         runtime.notifier = None

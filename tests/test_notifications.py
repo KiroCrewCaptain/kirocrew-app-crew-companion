@@ -473,10 +473,8 @@ class TestContentOptIn(MonitorCase):
         conn.commit()
         conn.close()
         self.poll()
-        history = self.monitor.panel_payload(include_content=True)["history"]
+        history = self.monitor.panel_payload()["history"]
         self.assertEqual((history[0]["title"], history[0]["body"]), ("Hello", "World"))
-        # The default (any non-owner caller) never carries the text.
-        self.assertNotIn("title", self.monitor.panel_payload()["history"][0])
 
     def test_turning_content_off_erases_what_was_stored(self) -> None:
         self.dock = [("Mail", "1")]

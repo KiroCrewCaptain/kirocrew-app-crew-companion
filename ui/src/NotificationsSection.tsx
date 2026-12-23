@@ -29,9 +29,16 @@ function whenText(unixSeconds: number): string {
   return unixSeconds > 0 ? new Date(unixSeconds * 1000).toLocaleTimeString() : ''
 }
 
+/** The backend's machine-readable `code` on a failed call (ApiError in api.ts). */
+function errorCode(e: unknown): unknown {
+  return (e as { code?: unknown } | null)?.code
+}
+
 export default function NotificationsSection() {
   const [data, setData] = useState<NotificationsPayload | null>(null)
   const [failed, setFailed] = useState(false)
+  /** The backend answers the owner only; anyone else gets no card and no more polling. */
+  const [notOwner, setNotOwner] = useState(false)
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState('')
 
@@ -41,7 +48,8 @@ export default function NotificationsSection() {
       if (!next || !next.permissions || !Array.isArray(next.apps)) throw new Error('unexpected payload')
       setData(next)
       setFailed(false)
-    } catch {
+    } catch (e: unknown) {
+      if (errorCode(e) === 'owner_only') setNotOwner(true)
       setFailed(true)
     }
   }, [])
@@ -52,10 +60,11 @@ export default function NotificationsSection() {
       (data.config.showContent && data.permissions.fullDiskAccess === 'missing'))
 
   useEffect(() => {
+    if (notOwner) return
     void load()
     const t = setInterval(() => { void load() }, permissionPending ? PENDING_POLL_MS : POLL_MS)
     return () => clearInterval(t)
-  }, [load, permissionPending])
+  }, [load, permissionPending, notOwner])
 
   /** A write, then a fresh read. The read cannot show that a write was not saved, so that is said here. */
   const act = useCallback(async (run: () => Promise<unknown>) => {
@@ -64,7 +73,7 @@ export default function NotificationsSection() {
     try {
       await run()
     } catch (e: unknown) {
-      if ((e as { code?: unknown } | null)?.code === 'store_write_failed') {
+      if (errorCode(e) === 'store_write_failed') {
         setSaveError(e instanceof Error ? e.message : 'store_write_failed')
       }
     }
@@ -72,6 +81,7 @@ export default function NotificationsSection() {
     setBusy(false)
   }, [load])
 
+  if (notOwner) return null
   if (failed && data === null) {
     return (
       <Card title={i18nT('apps.crewCompanion.notifications.title')} icon={Bell}>

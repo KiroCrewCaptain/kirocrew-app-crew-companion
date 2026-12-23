@@ -122,7 +122,7 @@ def _require_appearances(handler: Handler) -> Handler:
 
 
 def _owner_write(operation: str, handler: Handler) -> CtxHandler:
-    """A mutating route: the owner gate, then the runtime gate.
+    """An owner-only route, every mutating one included: the owner gate, then the runtime gate.
 
     The owner gate is the host's (``ctx.require_owner``), so it follows the same
     rule, audit and 403 ``owner_only`` as every other owner-gated route.
@@ -474,26 +474,9 @@ async def _strict_body(request: web.Request) -> dict[str, Any] | None:
     return parsed if isinstance(parsed, dict) else None
 
 
-async def _handle_notifications_get(
-    request: web.Request, monitor: NotificationMonitor, owner: bool
-) -> web.StreamResponse:
-    """The panel data. Notification text (title/body) goes to the owner only."""
-    return web.json_response(await asyncio.to_thread(monitor.panel_payload, owner))
-
-
-def _notifications_read(operation: str) -> CtxHandler:
-    """GET /notifications: open to any caller the gateway lets in, but only the
-    owner receives notification content, never an app token or another user."""
-
-    async def _wrapped(request: web.Request, ctx: Any = None) -> web.StreamResponse:
-        owner = await _host.require_owner(ctx, request, operation) is None
-
-        async def _handler(req: web.Request, monitor: NotificationMonitor) -> web.StreamResponse:
-            return await _handle_notifications_get(req, monitor, owner)
-
-        return await _require_running(_with_monitor(_handler))(request, ctx)
-
-    return _wrapped
+async def _handle_notifications_get(request: web.Request, monitor: NotificationMonitor) -> web.StreamResponse:
+    """The panel data."""
+    return web.json_response(await asyncio.to_thread(monitor.panel_payload))
 
 
 async def _handle_notifications_interest(request: web.Request, monitor: NotificationMonitor) -> web.StreamResponse:
@@ -615,7 +598,12 @@ def register_routes(ctx: Any) -> list[Route]:
         Route("POST", "/breathing-done", _owner_write("breathing_done", _handle_breathing_done)),
         Route("POST", "/window", _owner_write("window", _handle_window)),
 
-        Route("GET", "/notifications", _notifications_read("notifications_read")),
+        # A read, and still the owner's alone: it names the owner's apps and their messages.
+        Route(
+            "GET",
+            "/notifications",
+            _owner_write("notifications_read", _with_monitor(_handle_notifications_get)),
+        ),
         Route(
             "POST",
             "/notifications/interest",
