@@ -120,7 +120,34 @@ class TestDockAx(unittest.TestCase):
             self.assertIn(handle, ax.released)
 
     def test_an_empty_dock_gives_nothing(self) -> None:
-        self.assertEqual(dock_ax.read_badges(FakeAx({"root": {}}), 1), [])
+        self.assertEqual(dock_ax.read_badges(FakeAx({"root": {"AXChildren": []}}), 1), [])
+        self.assertEqual(dock_ax.read_badges(FakeAx(dock_tree([])), 1), [])
+
+    def test_a_tile_without_a_title_or_label_is_harmless(self) -> None:
+        ax = FakeAx(dock_tree([{}, {"AXStatusLabel": "2"}, {"AXTitle": "Mail", "AXStatusLabel": "3"}]))
+        self.assertEqual(dock_ax.read_badges(ax, 1), [("", "2"), ("Mail", "3")])
+
+    def test_a_dock_that_stops_answering_during_the_walk_raises(self) -> None:
+        class Quits(FakeAx):
+            """Answers ``reads`` attribute reads, then nothing."""
+
+            reads = 0
+
+            def copy_attr(self, elem: Any, name: str) -> Any | None:
+                self.reads -= 1
+                return super().copy_attr(elem, name) if self.reads >= 0 else None
+
+        tree = dock_tree([{"AXTitle": "Mail", "AXStatusLabel": "3"}])
+        # Reads in order: root children, two roles, list children, label, title, root again.
+        for reads in range(7):
+            ax = Quits(tree)
+            ax.reads = reads
+            with self.subTest(reads=reads), self.assertRaises(dock_ax.AxError):
+                dock_ax.read_badges(ax, 1)
+            self.assertEqual(sorted(map(str, ax.released)), sorted(map(str, ax.created)))
+        ax = Quits(tree)
+        ax.reads = 7
+        self.assertEqual(dock_ax.read_badges(ax, 1), [("Mail", "3")])
 
     def test_dock_pid_uses_a_fixed_argv_without_a_shell(self) -> None:
         seen: dict[str, Any] = {}

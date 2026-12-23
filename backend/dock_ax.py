@@ -79,28 +79,37 @@ def clean_name(title: str) -> str:
 
 
 def read_badges(ax: Ax, pid: int) -> list[tuple[str, str]]:
-    """Walk root -> ``AXList`` -> items and return ``(title, label)`` for labelled items."""
+    """Walk root -> ``AXList`` -> items and return ``(title, label)`` for labelled items.
+
+    Raises :class:`AxError` when the Dock stops answering on the way: a shorter list
+    would read as badges gone.
+    """
     root = ax.create_app(pid)
     out: list[tuple[str, str]] = []
     try:
-        children = ax.copy_attr(root, "AXChildren")
-        if children is None:
-            return out
+        children = _children(ax, root)
         try:
             for element in ax.array_items(children):
                 if _text(ax, element, "AXRole") == "AXList":
                     out.extend(_list_items(ax, element))
         finally:
             ax.release(children)
+        # A Dock that quit among the tiles only made their labels look missing.
+        ax.release(_children(ax, root))
     finally:
         ax.release(root)
     return out
 
 
+def _children(ax: Ax, element: Any) -> Any:
+    children = ax.copy_attr(element, "AXChildren")
+    if children is None:
+        raise AxError("the Dock did not answer")
+    return children
+
+
 def _list_items(ax: Ax, dock_list: Any) -> list[tuple[str, str]]:
-    items = ax.copy_attr(dock_list, "AXChildren")
-    if items is None:
-        return []
+    items = _children(ax, dock_list)
     found: list[tuple[str, str]] = []
     try:
         for item in ax.array_items(items):
