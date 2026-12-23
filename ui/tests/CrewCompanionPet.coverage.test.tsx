@@ -511,6 +511,17 @@ describe('a Mac app line in the queue', () => {
     expect(bubbleText()).toBe('Mail: 2')
   }, 20_000)
 
+  it('shows only the newest line when the backend replaced the one that waited', async () => {
+    queue([fire({ seq: 1, kind: 'reminder', text: 'tea' }), fire({ seq: 2, kind: 'macapp', text: 'Mail: 1' })])
+    await mountPet()
+    await waitFor(() => expect(bubbleText()).toBe('tea'))
+    await pollOnce()
+    queue([fire({ seq: 11, kind: 'macapp', text: 'Mail: 10' })])
+    dismiss()
+    await waitFor(() => expect(bubbleText()).toBe('Mail: 10'), namedCeiling('MAC_LINE_SHOWN', 6000))
+    expect(cursor()).toBe('11')
+  })
+
   it('is not counted with finished sessions, and waits behind them', async () => {
     await mountPet()
     await waitFor(() => expect(watch).not.toBeNull())

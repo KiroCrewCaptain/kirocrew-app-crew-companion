@@ -44,6 +44,7 @@ class RouteCase(unittest.IsolatedAsyncioTestCase):
         self.monitor = NotificationMonitor(
             data,
             self.store.queue_external,
+            self.store.drop_mac_lines,
             read_dock=lambda: list(self.dock),
             db_path=data / "db",
             ax_state=lambda: permissions.GRANTED,
@@ -247,6 +248,46 @@ class TestQueueExternal(unittest.TestCase):
             self.assertEqual(fire["kind"], "macapp")
             self.assertEqual(len(fire["text"]), 200)
             self.assertEqual(rang, [True])
+
+
+class TestWaitingMacLines(RouteCase):
+    """At most one line per app waits, and only while it is true."""
+
+    def texts(self, since: int = 0) -> list[str]:
+        return [f["text"] for f in self.store.drain(since)["fires"]]
+
+    def test_rising_counts_leave_the_newest_line_of_each_app(self) -> None:
+        self.store.queue_external("tea", kind="reminder")
+        for count in range(1, 11):
+            self.store.queue_external(f"Mail: {count}")
+            if count == 5:
+                self.store.queue_external("Slack: 1")
+                self.store.queue_external("panel", kind="command")
+        self.assertEqual(self.texts(), ["tea", "Slack: 1", "panel", "Mail: 10"])
+        self.assertEqual(self.store.drain(0)["cursor"], 13)
+
+    def test_a_line_goes_when_its_count_falls_to_zero_or_watch_goes_off(self) -> None:
+        self.dock = [("Mail", "1"), ("Slack", "1")]
+        self.monitor.poll_once()
+        self.store.queue_external("tea", kind="reminder")
+        for app in ("Mail", "Slack"):
+            self.monitor.set_interest(app, True)
+        self.dock = [("Mail", "2"), ("Slack", "2")]
+        self.monitor.poll_once()
+        self.assertEqual(sorted(self.texts()), ["Mail: 2", "Slack: 2", "tea"])
+        self.dock = [("Slack", "2")]
+        self.monitor.poll_once()
+        self.assertEqual(self.texts(), ["tea", "Slack: 2"])
+        self.monitor.update_config({"watch": False})
+        self.assertEqual(self.texts(), ["tea"])
+
+    def test_a_line_kept_over_a_restart_is_still_replaced(self) -> None:
+        self.store.queue_external("Mail: 1")
+        self.store.stop()
+        again = CompanionStore(Path(self._tmp.name))
+        again.load()
+        again.queue_external("Mail: 2")
+        self.assertEqual([f["text"] for f in again.drain(0)["fires"]], ["Mail: 2"])
 
 
 if __name__ == "__main__":

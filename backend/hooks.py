@@ -102,7 +102,7 @@ def _start_notifier(data_dir: Path) -> None:
     if store is None:
         return
     if runtime.notifier is None:
-        runtime.notifier = NotificationMonitor(data_dir, store.queue_external)
+        runtime.notifier = NotificationMonitor(data_dir, store.queue_external, store.drop_mac_lines)
     runtime.notifier.start()
 
 

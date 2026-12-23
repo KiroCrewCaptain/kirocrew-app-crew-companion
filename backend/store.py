@@ -749,10 +749,25 @@ class CompanionStore:
 
         Rides the same queue and doorbell as every other fire (``_queue_locked``),
         so the cap, the sequence numbers and ``on_fire`` behave identically. ``text``
-        is bounded here because a fire is persisted with the pending queue.
+        is bounded here because a fire is persisted with the pending queue. A Mac
+        app's line ("Mail: 3") replaces the one still pending for the same app.
         """
         with self._lock:
+            if kind == "macapp":
+                self._drop_mac_lines_locked(text.rpartition(": ")[0])
             self._queue_locked(kind, text=text[:200])
+
+    def drop_mac_lines(self, app: str | None = None) -> None:
+        """Forget the pending line of one Mac app, or of all: it is no longer true."""
+        with self._lock:
+            self._drop_mac_lines_locked(app)
+
+    def _drop_mac_lines_locked(self, app: str | None) -> None:
+        self._pending = [
+            f
+            for f in self._pending
+            if f.kind != "macapp" or (app is not None and f.text.rpartition(": ")[0] != app)
+        ]
 
     # ── the tick ────────────────────────────────────────────────────────────
 

@@ -118,6 +118,7 @@ class NotificationMonitor:
         self,
         data_dir: Path,
         queue_external: Callable[[str], None],
+        drop_lines: Callable[[str | None], None] = lambda app: None,
         *,
         read_dock: Callable[[], list[tuple[str, str]]] = dock_ax.read_dock_badges,
         db_path: Path = notif_db.DB_PATH,
@@ -127,6 +128,7 @@ class NotificationMonitor:
     ) -> None:
         self._path = Path(data_dir) / FILE_NAME
         self._queue = queue_external
+        self._drop_lines = drop_lines
         self._read_dock = read_dock
         self._db_path = db_path
         self._ax_state = ax_state
@@ -374,6 +376,8 @@ class NotificationMonitor:
             changed = True
             app["count"] = new
             app["lastChange"] = now
+            if new == 0:
+                self._drop_lines(name)
             if new < app["seen"]:
                 app["seen"] = new
             self._history.append({"app": name, "count": new, "at": now, "title": None, "body": None})
@@ -412,9 +416,11 @@ class NotificationMonitor:
             raise
 
     def _settle_off_locked(self) -> None:
-        """Content needs ``watch``, and none is kept while it is off."""
+        """Content needs ``watch``, and none is kept while it is off; nor is a bubble
+        that still waits."""
         if not self._config["watch"]:
             self._config["showContent"] = False
+            self._drop_lines(None)
         if self._config["showContent"]:
             return
         kept = [h for h in self._history if h.get("count") is not None]
