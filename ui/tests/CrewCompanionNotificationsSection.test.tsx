@@ -108,6 +108,19 @@ describe('NotificationsSection', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith(NOTIFICATIONS_CLEAR_PATH, { what: 'history' }))
   })
 
+  it('says when turning content off was not saved, and clears it on the next write', async () => {
+    apiGet.mockResolvedValue(payload())
+    apiPost.mockRejectedValueOnce(
+      Object.assign(new Error('could not save to disk'), { code: 'store_write_failed' }),
+    )
+    render(<NotificationsSection />)
+    fireEvent.click(await screen.findByRole('switch', { name: 'Show content' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not save to disk')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Clear history' })).not.toBeDisabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Clear history' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
   it('renders backend text as text, never as markup', async () => {
     const hostile = '<img src=x onerror=alert(1)>'
     apiGet.mockResolvedValue(

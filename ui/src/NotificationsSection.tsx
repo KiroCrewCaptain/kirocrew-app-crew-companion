@@ -33,6 +33,7 @@ export default function NotificationsSection() {
   const [data, setData] = useState<NotificationsPayload | null>(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   const load = useCallback(async () => {
     try {
@@ -56,10 +57,17 @@ export default function NotificationsSection() {
     return () => clearInterval(t)
   }, [load, permissionPending])
 
-  /** A write, then a fresh read; a failed write shows the unavailable note via the read. */
+  /** A write, then a fresh read. The read cannot show that a write was not saved, so that is said here. */
   const act = useCallback(async (run: () => Promise<unknown>) => {
     setBusy(true)
-    try { await run() } catch { /* the read below reports what is wrong */ }
+    setSaveError('')
+    try {
+      await run()
+    } catch (e: unknown) {
+      if ((e as { code?: unknown } | null)?.code === 'store_write_failed') {
+        setSaveError(e instanceof Error ? e.message : 'store_write_failed')
+      }
+    }
     await load()
     setBusy(false)
   }, [load])
@@ -93,6 +101,12 @@ export default function NotificationsSection() {
           fda: i18nT(`apps.crewCompanion.notifications.state_${permissions.fullDiskAccess}`),
         })}
       </div>
+
+      {saveError ? (
+        <div className="cc-hint" role="alert">
+          {i18nT('apps.crewCompanion.reminders.couldnt_save', { error: saveError })}
+        </div>
+      ) : null}
 
       {permissions.accessibility === 'missing' ? (
         <div className="cc-hint" role="alert">

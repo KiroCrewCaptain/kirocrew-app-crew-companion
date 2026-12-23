@@ -354,7 +354,27 @@ class NotificationMonitor:
         self._history = kept
         return dropped
 
+    def _snapshot_locked(self) -> tuple[Any, ...]:
+        """What an owner write puts back when it cannot be saved."""
+        apps = {name: dict(rec) for name, rec in self._apps.items()}
+        return dict(self._config), apps, list(self._history), self._last_rec_id
+
+    def _save_or_restore_locked(self, before: tuple[Any, ...]) -> None:
+        """Save an owner write; on failure restore *before* and raise the ``OSError``,
+        which the route wrapper answers with 503 ``store_write_failed``."""
+        try:
+            self._save_locked()
+        except OSError:
+            self._config, self._apps, self._history, self._last_rec_id = before
+            raise
+
+    def _erase_content_locked(self) -> None:
+        kept = [h for h in self._history if h.get("count") is not None]
+        self._history = [{**h, "title": None, "body": None} for h in kept]
+        self._last_rec_id = None
+
     def _try_save_locked(self) -> None:
+        """The background poll's save: a failure is logged and the next change retries."""
         try:
             self._save_locked()
         except OSError as exc:
@@ -390,32 +410,39 @@ class NotificationMonitor:
             rec = self._apps.get(app)
             if rec is None:
                 return False
+            before = self._snapshot_locked()
             rec["interest"] = interest
-            self._try_save_locked()
+            self._save_or_restore_locked(before)
             return True
 
     def clear(self, what: str) -> None:
         """``history`` empties the history; ``read`` marks every current count as seen."""
         with self._lock:
+            before = self._snapshot_locked()
             if what == "history":
                 self._history = []
             elif what == "read":
                 for rec in self._apps.values():
                     rec["seen"] = rec["count"]
-            self._try_save_locked()
+            self._save_or_restore_locked(before)
 
     def update_config(self, patch: dict[str, Any]) -> dict[str, Any]:
-        """Apply a validated patch. Turning content off erases stored content."""
+        """Apply a validated patch. Turning content off erases stored content, and holds
+        in memory even when it could not be saved: the error is still raised."""
         clean = validate_config(patch)
         with self._lock:
+            before = self._snapshot_locked()
             self._config.update(clean)
             if not self._config["showContent"]:
-                self._history = [h for h in self._history if h.get("count") is not None]
-                for h in self._history:
-                    h["title"] = h["body"] = None
-                self._last_rec_id = None
+                self._erase_content_locked()
             self._trim_locked()
-            self._try_save_locked()
+            try:
+                self._save_or_restore_locked(before)
+            except OSError:
+                if clean.get("showContent") is False:
+                    self._config["showContent"] = False
+                    self._erase_content_locked()
+                raise
             return dict(self._config)
 
     # ── lifecycle ───────────────────────────────────────────────────────────

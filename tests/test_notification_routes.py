@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
@@ -24,7 +25,7 @@ for entry in (str(APP_ROOT), str(TESTS)):
 
 from fakehost import OWNER, FakeCtx  # noqa: E402
 
-from backend import permissions, routes, runtime  # noqa: E402
+from backend import notifications, permissions, routes, runtime  # noqa: E402
 from backend.notifications import NotificationMonitor  # noqa: E402
 from backend.store import CompanionStore  # noqa: E402
 
@@ -126,6 +127,19 @@ class TestOwnerGate(RouteCase):
             status, answer = await self.post(path, body, user=NON_OWNER)
             self.assertEqual(status, 403, path)
             self.assertEqual(answer["code"], "owner_only")
+
+
+class TestAFailedSave(RouteCase):
+    async def test_every_write_the_disk_refused_answers_503(self) -> None:
+        self.monitor.poll_once()
+        for path, body in [
+            ("/notifications/interest", {"app": "Mail", "interest": True}),
+            ("/notifications/clear", {"what": "history"}),
+            ("/notifications/config", {"showContent": False}),
+        ]:
+            with mock.patch.object(notifications.os, "replace", side_effect=OSError(28, "full")):
+                status, answer = await self.post(path, body)
+            self.assertEqual((status, answer["code"]), (503, "store_write_failed"), path)
 
 
 class TestClosedSchemas(RouteCase):

@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from typing import Any
 
 TESTS = Path(__file__).resolve().parent
@@ -507,6 +508,60 @@ class TestRetentionAndPersistence(MonitorCase):
         (self.dir / notifications.FILE_NAME).write_text("{not json")
         self.monitor.load()
         self.assertEqual(self.monitor.panel_payload()["apps"], [])
+
+
+def disk_full() -> Any:
+    """Every rename in the monitor's save fails, as on a full or read-only disk."""
+    return mock.patch.object(notifications.os, "replace", side_effect=OSError(28, "No space left on device"))
+
+
+class TestAFailedSaveIsNotSuccess(MonitorCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.dock = [("Mail", "3")]
+        self.poll()
+
+    def test_an_owner_write_raises_and_memory_matches_the_file(self) -> None:
+        before = self.monitor.panel_payload()
+        writes = [
+            lambda: self.monitor.set_interest("Mail", True),
+            lambda: self.monitor.clear("history"),
+            lambda: self.monitor.clear("read"),
+            lambda: self.monitor.update_config({"pollSec": 30}),
+            lambda: self.monitor.update_config({"showContent": True}),
+        ]
+        for write in writes:
+            with disk_full(), self.assertRaises(OSError):
+                write()
+            self.assertEqual(self.monitor.panel_payload(), before)
+        again = self.make()
+        again.load()
+        self.assertEqual(again.panel_payload()["history"], before["history"])
+        self.assertEqual(again.panel_payload()["apps"], before["apps"])
+
+    def test_content_stays_off_when_turning_it_off_could_not_be_saved(self) -> None:
+        self.monitor.update_config({"showContent": True})
+        self.monitor._history.append(
+            {"app": "x", "count": None, "at": self.clock.t, "title": "Secret", "body": "Text"}
+        )
+        self.monitor._save_locked()
+        with disk_full(), self.assertRaises(OSError):
+            self.monitor.update_config({"showContent": False, "pollSec": 30})
+        config = self.monitor.panel_payload()["config"]
+        self.assertEqual((config["showContent"], config["pollSec"]), (False, 5))
+        self.assertNotIn("Secret", json.dumps(self.monitor._history))
+        # The disk heals: the next save of any kind carries the choice to the file.
+        self.dock = [("Mail", "4")]
+        self.poll()
+        stored = json.loads((self.dir / notifications.FILE_NAME).read_text())
+        self.assertIs(stored["config"]["showContent"], False)
+        self.assertNotIn("Secret", json.dumps(stored))
+
+    def test_the_background_poll_goes_on_when_it_cannot_save(self) -> None:
+        self.dock = [("Mail", "4")]
+        with disk_full():
+            self.poll()
+        self.assertEqual(self.apps()["Mail"]["count"], 4)
 
 
 class TestConfigValidation(unittest.TestCase):
