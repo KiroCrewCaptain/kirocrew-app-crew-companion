@@ -139,7 +139,7 @@ screens it moves to the screen you drag it to. Click it once to see its panel.
 - **Where your data lives:** `~/.kiro/crew/apps/crew-companion/data/` (or under
   `$KIROCREW_HOME` if you set it): your reminders and settings in
   `crew-companion-reminders.json`, your avatars in `appearances/`, and on macOS
-  the notifications card's state and recent history in `notifications.json`
+  the notifications card's state and recent history in `notifications/`
   (owner-only, at most 200 entries and 72 hours by default).
 - **What leaves your computer:** nothing, unless you use **Import from PetDex**,
   which looks the pet up on petdex.dev and downloads its art from there. The

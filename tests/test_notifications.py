@@ -530,7 +530,9 @@ class TestRetentionAndPersistence(MonitorCase):
         self.assertEqual(self.monitor.panel_payload()["history"], [])
 
     def test_a_damaged_file_starts_empty(self) -> None:
-        (self.dir / notifications.FILE_NAME).write_text("{not json")
+        path = self.dir / notifications.FILE_NAME
+        path.parent.mkdir()
+        path.write_text("{not json")
         self.monitor.load()
         self.assertEqual(self.monitor.panel_payload()["apps"], [])
 

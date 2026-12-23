@@ -19,7 +19,7 @@ app name and the count, never the content.
 
 Privacy: nothing here logs an app name, a count or any notification text. Errors are
 logged as their class name only. Nothing is sent anywhere. History lives in
-``notifications.json`` in the app's data directory (mode 0600), 200 entries / 72 h
+``notifications/`` in the app's data directory (mode 0600), 200 entries / 72 h
 by default, and turning content off erases the stored content.
 """
 
@@ -40,7 +40,9 @@ from . import dock_ax, notif_db, permissions
 
 logger = logging.getLogger(__name__)
 
-FILE_NAME = "notifications.json"
+#: In a directory of its own, which ``credentialMasks`` in app.json hides whole from
+#: agents: a mask on the file alone would miss the temp file and end at each rename.
+FILE_NAME = "notifications/notifications.json"
 ALERT_GAP_SECONDS = 30.0
 POLL_RANGE = (3, 60)
 RETENTION_MAX_RANGE = (20, 1000)

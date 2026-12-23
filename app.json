@@ -75,6 +75,9 @@
       }
     ]
   },
+  "credentialMasks": [
+    "notifications/"
+  ],
   "permissions": {
     "api": [
       "/api/apps/crew-companion",

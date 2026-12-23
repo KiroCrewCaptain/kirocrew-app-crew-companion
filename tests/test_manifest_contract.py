@@ -211,6 +211,12 @@ class TestTheBundles(unittest.TestCase):
 
 
 class TestTheManifest(unittest.TestCase):
+    def test_hides_the_notifications_directory_from_agents(self) -> None:
+        """The whole directory, so the temp file a save renames is hidden too."""
+        source = (APP_ROOT / "backend" / "notifications.py").read_text(encoding="utf-8")
+        self.assertIn('FILE_NAME = "notifications/notifications.json"', source)
+        self.assertEqual(_manifest()["credentialMasks"], ["notifications/"])
+
     def test_declares_a_minimum_kiro_crew(self) -> None:
         self.assertRegex(_manifest().get("minKiroCrewVersion", ""), r"^\d+\.\d+\.\d+$")
 
