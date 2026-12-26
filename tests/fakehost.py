@@ -27,6 +27,8 @@ from typing import Any, Callable
 from aiohttp import web
 
 OWNER = "owner-1"
+#: Somebody the owner shares the Crew with: the plain owner gate admits them.
+TEAMMATE = "teammate-1"
 
 
 class FakeAppearancePacks:
@@ -143,6 +145,7 @@ class FakeCtx:
     denials: list[str] = field(default_factory=list)
     require_owner: Callable[..., Any] | None = None
     appearance_packs: Any = _OWN_LIBRARY
+    sdk_level: int = 115
 
     def __post_init__(self) -> None:
         if self.require_owner is None:
@@ -150,9 +153,17 @@ class FakeCtx:
         if self.appearance_packs is _OWN_LIBRARY:
             self.appearance_packs = FakeAppearancePacks(self.data_dir)
 
-    async def _require_owner(self, request: web.Request, operation: str) -> web.Response | None:
-        """The host gate: the dashboard owner's own session only, never an app token."""
-        if request.get("user") == self.owner_id and not request.get("app"):
+    async def _require_owner(
+        self, request: web.Request, operation: str, **scope: bool
+    ) -> web.Response | None:
+        """The host gate: the dashboard owner's session or a teammate's, never an app token.
+
+        ``host_only`` leaves the teammate out, and is an unknown argument below level 115.
+        """
+        if scope and self.sdk_level < 115:
+            raise TypeError("require_owner() got an unexpected keyword argument 'host_only'")
+        admitted = {self.owner_id} if scope.get("host_only") else {self.owner_id, TEAMMATE}
+        if request.get("user") in admitted and not request.get("app"):
             return None
         self.denials.append(operation)
         return web.json_response(

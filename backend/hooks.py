@@ -62,7 +62,7 @@ async def on_startup(ctx: Any) -> None:
         if runtime.store.write_blocked:
             await asyncio.to_thread(runtime.store.load)
         runtime.store.start()
-        _start_notifier(Path(ctx.data_dir))
+        _start_notifier(ctx)
         return
 
     """
@@ -92,17 +92,22 @@ async def on_startup(ctx: Any) -> None:
     await asyncio.to_thread(store.load)
     store.start()
     runtime.store = store
-    _start_notifier(data_dir)
+    _start_notifier(ctx)
     logger.info("crew-companion: runtime started (data dir %s)", data_dir)
 
 
-def _start_notifier(data_dir: Path) -> None:
-    """Build (once) and start the notifications monitor. Idempotent."""
+def _start_notifier(ctx: Any) -> None:
+    """Build (once) and start the notifications monitor. Idempotent.
+
+    Not on a gateway that cannot keep the card for this computer's owner alone.
+    """
     store = runtime.store
-    if store is None:
+    if store is None or not _host.knows_machine_owner(ctx):
         return
     if runtime.notifier is None:
-        runtime.notifier = NotificationMonitor(data_dir, store.queue_external, store.drop_mac_lines)
+        runtime.notifier = NotificationMonitor(
+            Path(ctx.data_dir), store.queue_external, store.drop_mac_lines
+        )
     runtime.notifier.start()
 
 

@@ -41,6 +41,11 @@ logger = logging.getLogger("kirocrew.app.crew-companion")
 
 APP_NAME = "crew-companion"
 
+#: The App Kit level from which the owner gate can ask for the owner of this computer
+#: alone (``host_only``). An older gateway cannot tell that person from a Shared Crew
+#: teammate, so the Mac notifications card is not there at all.
+MACHINE_OWNER_SDK_LEVEL = 115
+
 #: The gateway's public backend SDK, the only gateway module this app names.
 BACKEND_SDK = "kiro_crew.apps.backend_sdk"
 
@@ -100,12 +105,32 @@ async def require_owner(ctx: Any, request: Any, operation: str) -> Any | None:
     """
     gate = getattr(ctx, "require_owner", None)
     if not callable(gate):
-        from aiohttp import web
-
-        return web.json_response(
-            {"error": "owner authorization required", "code": "owner_only"}, status=403
-        )
+        return _owner_only()
     return await gate(request, operation)
+
+
+def _owner_only() -> Any:
+    from aiohttp import web
+
+    return web.json_response(
+        {"error": "owner authorization required", "code": "owner_only"}, status=403
+    )
+
+
+def knows_machine_owner(ctx: Any) -> bool:
+    """Whether this gateway can ask for the owner of this computer alone."""
+    level = getattr(ctx, "sdk_level", 0)
+    return isinstance(level, int) and level >= MACHINE_OWNER_SDK_LEVEL
+
+
+async def require_machine_owner(ctx: Any, request: Any, operation: str) -> Any | None:
+    """:func:`require_owner` for what this computer's desktop shows: a teammate is refused.
+
+    A gateway below :data:`MACHINE_OWNER_SDK_LEVEL` refuses everyone, the owner included.
+    """
+    if not knows_machine_owner(ctx) or not callable(getattr(ctx, "require_owner", None)):
+        return _owner_only()
+    return await ctx.require_owner(request, operation, host_only=True)
 
 
 # ── appearance packs ────────────────────────────────────────────────────────

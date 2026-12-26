@@ -133,7 +133,8 @@ screens it moves to the screen you drag it to. Click it once to see its panel.
    when their count goes up (the app name and the number only). This needs the
    **Accessibility** permission for KiroCrew; **Show content** (off by default)
    also keeps the title and text of new notifications and needs **Full Disk
-   Access**.
+   Access**. The card is for the owner of this computer alone: someone you share
+   your Kiro Crew with does not see it. It needs Kiro Crew 0.19.0 or later.
 
 ## Settings & data
 
