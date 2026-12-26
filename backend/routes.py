@@ -16,6 +16,10 @@ owner may change them; the host's own gate (``ctx.require_owner``) answers anyon
 else, every app token included, with 403 ``owner_only``. Every real caller is the
 owner's own dashboard page or desktop window, which carries the owner's session
 cookie. The reads stay open to anyone the gateway lets reach the app.
+
+The Mac notifications routes and the pending Mac lines are narrower
+(:func:`_machine_owner`): they tell what this computer's desktop shows, so they are for
+its owner alone and a Shared Crew teammate is refused.
 """
 
 from __future__ import annotations
@@ -121,7 +125,9 @@ def _require_appearances(handler: Handler) -> Handler:
     return _wrapped
 
 
-def _owner_write(operation: str, handler: Handler) -> CtxHandler:
+def _owner_write(
+    operation: str, handler: Handler, gate: Callable[..., Awaitable[Any]] = _host.require_owner
+) -> CtxHandler:
     """An owner-only route, every mutating one included: the owner gate, then the runtime gate.
 
     The owner gate is the host's (``ctx.require_owner``), so it follows the same
@@ -131,12 +137,17 @@ def _owner_write(operation: str, handler: Handler) -> CtxHandler:
 
     @wraps(handler)
     async def _wrapped(request: web.Request, ctx: Any = None) -> web.StreamResponse:
-        denied = await _host.require_owner(ctx, request, operation)
+        denied = await gate(ctx, request, operation)
         if denied is not None:
             return denied
         return await running(request, ctx)
 
     return _wrapped
+
+
+def _machine_owner(operation: str, handler: Handler) -> CtxHandler:
+    """A route for the owner of this computer alone (``_host.require_machine_owner``)."""
+    return _owner_write(operation, handler, _host.require_machine_owner)
 
 
 async def _body(request: web.Request) -> dict[str, Any]:
@@ -168,7 +179,7 @@ async def _handle_pending_get(request: web.Request, ctx: Any) -> web.StreamRespo
 
     ``since`` is the last sequence number the caller already showed. Reading is
     non-destructive, so a lost response or a second overlay on another display
-    cannot make a reminder disappear. A Mac app's line goes to the owner only; the
+    cannot make a reminder disappear. A Mac app's line goes to this computer's owner only; the
     answer's ``cursor`` still passes it, so no other caller waits for it.
     """
     store = get_store()
@@ -181,8 +192,9 @@ async def _handle_pending_get(request: web.Request, ctx: Any) -> web.StreamRespo
     answer = await asyncio.to_thread(store.drain, since)
     rest = [fire for fire in answer["fires"] if fire["kind"] != "macapp"]
     # The gate is asked only when there is such a line: it audits every refusal.
-    if rest != answer["fires"] and await _host.require_owner(ctx, request, "pending_macapp") is not None:
-        answer["fires"] = rest
+    if rest != answer["fires"]:
+        if await _host.require_machine_owner(ctx, request, "pending_macapp") is not None:
+            answer["fires"] = rest
     return web.json_response(answer)
 
 
@@ -604,35 +616,37 @@ def register_routes(ctx: Any) -> list[Route]:
         Route("POST", "/breathing-done", _owner_write("breathing_done", _handle_breathing_done)),
         Route("POST", "/window", _owner_write("window", _handle_window)),
 
-        # A read, and still the owner's alone: it names the owner's apps and their messages.
+        # A read, and still gated: it names the owner's apps and their messages.
         Route(
             "GET",
             "/notifications",
-            _owner_write("notifications_read", _with_monitor(_handle_notifications_get)),
+            _machine_owner("notifications_read", _with_monitor(_handle_notifications_get)),
         ),
         Route(
             "POST",
             "/notifications/interest",
-            _owner_write("notifications_interest", _with_monitor(_handle_notifications_interest)),
+            _machine_owner("notifications_interest", _with_monitor(_handle_notifications_interest)),
         ),
         Route(
             "POST",
             "/notifications/clear",
-            _owner_write("notifications_clear", _with_monitor(_handle_notifications_clear)),
+            _machine_owner("notifications_clear", _with_monitor(_handle_notifications_clear)),
         ),
         Route(
             "POST",
             "/notifications/config",
-            _owner_write("notifications_config", _with_monitor(_handle_notifications_config)),
+            _machine_owner("notifications_config", _with_monitor(_handle_notifications_config)),
         ),
         Route(
             "POST",
             "/permissions/request-accessibility",
-            _owner_write("permissions_request_accessibility", _with_monitor(_handle_request_accessibility)),
+            _machine_owner(
+                "permissions_request_accessibility", _with_monitor(_handle_request_accessibility)
+            ),
         ),
         Route(
             "POST",
             "/permissions/open-settings",
-            _owner_write("permissions_open_settings", _with_monitor(_handle_open_settings)),
+            _machine_owner("permissions_open_settings", _with_monitor(_handle_open_settings)),
         ),
     ]

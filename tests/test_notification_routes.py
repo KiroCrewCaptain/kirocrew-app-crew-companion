@@ -23,9 +23,9 @@ for entry in (str(APP_ROOT), str(TESTS)):
     if entry not in sys.path:
         sys.path.insert(0, entry)
 
-from fakehost import OWNER, FakeCtx  # noqa: E402
+from fakehost import OWNER, TEAMMATE, FakeCtx  # noqa: E402
 
-from backend import dock_ax, notifications, permissions, routes, runtime  # noqa: E402
+from backend import dock_ax, hooks, notifications, permissions, routes, runtime  # noqa: E402
 from backend.notifications import NotificationMonitor  # noqa: E402
 from backend.store import CompanionStore  # noqa: E402
 
@@ -57,10 +57,10 @@ class RouteCase(unittest.IsolatedAsyncioTestCase):
         @web.middleware
         async def identity(request: web.Request, handler: Any) -> web.StreamResponse:
             request["user"] = request.headers.get("X-Test-User", OWNER)
-            request["app"] = ""
+            request["app"] = request.headers.get("X-Test-App", "")
             return await handler(request)
 
-        ctx = FakeCtx(data_dir=data)
+        self.ctx = ctx = FakeCtx(data_dir=data)
         app = web.Application(middlewares=[identity])
         for route in routes.register_routes(ctx):
 
@@ -113,18 +113,59 @@ class TestReads(RouteCase):
         self.assertEqual((await r.json())["code"], "monitor_not_started")
 
 
+CARD_ROUTES: list[tuple[str, str, Any]] = [
+    ("GET", "/notifications", None),
+    ("POST", "/notifications/interest", {"app": "Mail", "interest": True}),
+    ("POST", "/notifications/clear", {"what": "history"}),
+    ("POST", "/notifications/config", {"pollSec": 10}),
+    ("POST", "/permissions/request-accessibility", {}),
+    ("POST", "/permissions/open-settings", {"kind": "accessibility"}),
+]
+
+
 class TestOwnerGate(RouteCase):
-    async def test_every_write_refuses_a_non_owner(self) -> None:
-        for path, body in [
-            ("/notifications/interest", {"app": "Mail", "interest": True}),
-            ("/notifications/clear", {"what": "history"}),
-            ("/notifications/config", {"pollSec": 10}),
-            ("/permissions/request-accessibility", {}),
-            ("/permissions/open-settings", {"kind": "accessibility"}),
-        ]:
-            status, answer = await self.post(path, body, user=NON_OWNER)
-            self.assertEqual(status, 403, path)
-            self.assertEqual(answer["code"], "owner_only")
+    async def answers(self, **headers: str) -> set[tuple[int, Any]]:
+        """Status and code of every route of the card, for one caller."""
+        self.monitor.poll_once()
+        out = set()
+        with mock.patch.object(permissions, "request_accessibility", return_value=True), \
+                mock.patch.object(permissions, "open_settings", return_value=True):
+            for method, path, body in CARD_ROUTES:
+                r = await self.client.request(method, BASE + path, json=body, headers=headers)
+                out.add((r.status, (await r.json()).get("code")))
+        return out
+
+    async def test_the_card_is_for_this_computers_owner_alone(self) -> None:
+        self.assertEqual(await self.answers(**{"X-Test-User": OWNER}), {(200, None)})
+        refused = {(403, "owner_only")}
+        self.assertEqual(await self.answers(**{"X-Test-User": TEAMMATE}), refused)
+        self.assertEqual(await self.answers(**{"X-Test-User": NON_OWNER}), refused)
+        self.assertEqual(
+            await self.answers(**{"X-Test-User": OWNER, "X-Test-App": "crew-companion"}), refused
+        )
+
+    async def test_a_teammate_still_changes_the_rest_of_the_app(self) -> None:
+        status, _ = await self.post("/reminders/config", {"roamEnabled": True}, user=TEAMMATE)
+        self.assertEqual(status, 200)
+
+    async def test_an_older_gateway_has_no_card_for_anybody(self) -> None:
+        self.ctx.sdk_level = 114
+        self.assertEqual(await self.answers(**{"X-Test-User": OWNER}), {(403, "owner_only")})
+        self.store.queue_external("Mail: 2")
+        r = await self.client.get(f"{BASE}/pending?since=0")
+        self.assertEqual((await r.json())["fires"], [])
+
+    async def test_the_monitor_is_built_only_where_the_card_is(self) -> None:
+        for level, built in ((114, False), (115, True)):
+            hooks._reset_for_tests()
+            with tempfile.TemporaryDirectory() as tmp:
+                ctx = FakeCtx(data_dir=Path(tmp), sdk_level=level)
+                with mock.patch.object(NotificationMonitor, "start") as start:
+                    await hooks.on_startup(ctx)
+                    self.assertEqual(runtime.notifier is not None, built, level)
+                    self.assertEqual(start.called, built, level)
+                    await hooks.on_shutdown(ctx)
+        hooks._reset_for_tests()
 
 
 class TestAFailedSave(RouteCase):

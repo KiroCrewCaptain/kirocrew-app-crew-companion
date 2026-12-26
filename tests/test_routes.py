@@ -20,7 +20,7 @@ from types import SimpleNamespace
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
-from fakehost import OWNER, FakeAppearancePacks, FakeCtx
+from fakehost import OWNER, TEAMMATE, FakeAppearancePacks, FakeCtx
 
 from backend import hooks, routes, runtime
 from backend.reminders import parse_iso, to_iso
@@ -289,14 +289,14 @@ class TestPendingMacLines:
         ctx = FakeCtx(data_dir=None)
         client = await _client(ctx)
         try:
-            for user, texts in ((OWNER, ["Mail: 2", "tea"]), (NON_OWNER, ["tea"])):
+            for user, texts in ((OWNER, ["Mail: 2", "tea"]), (TEAMMATE, ["tea"]), (NON_OWNER, ["tea"])):
                 r = await client.get(f"{BASE}/pending?since=0", headers={"X-Test-User": user})
                 body = await r.json()
                 assert (r.status, body["cursor"]) == (200, 2)
                 assert [f["text"] for f in body["fires"]] == texts
             # With no such line in the answer the owner gate is not asked, or audited.
             await client.get(f"{BASE}/pending?since=1", headers={"X-Test-User": NON_OWNER})
-            assert ctx.denials == ["pending_macapp"]
+            assert ctx.denials == ["pending_macapp"] * 2
         finally:
             await client.close()
 
